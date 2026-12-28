@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ناوبر</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one calm question per screen. Three worlds: science (lab grid, teal), imagination (dawn sky with clouds, music), commitment (dusk trail with stones). After onboarding: three tabs only — Today, Path, My Plan. */
+:root{
+  --bg:#0b1221; --surface:#121b2f; --surface2:#19243d; --line:#26324f;
+  --ink:#eaeef6; --muted:#8e9ab5;
+  --star:#f3c35a; --sci:#4cc0b6; --imag:#a68cf0; --commit:#ee7a4c;
+  --good:#5cc98a; --warn:#e8b54b; --bad:#e1665e;
+  --font:'Vazirmatn', Tahoma, 'Segoe UI', sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body,#root{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.8}
+button,input,textarea,select{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--star);outline-offset:2px}
+h1,h2,h3{text-wrap:balance;margin:0;line-height:1.45}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)} .small{font-size:13.5px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.spacer{flex:1}
+.btn{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:9px 18px;font-weight:500}
+.btn:hover{border-color:var(--muted)}
+.btn.pri{background:var(--ink);color:#0b1221;border-color:var(--ink);font-weight:700}
+.btn.ghost{background:none;border-color:transparent;color:var(--muted)}
+.btn.ghost:hover{color:var(--ink)}
+.btn.sm{padding:5px 12px;font-size:14px}
+.pen{background:none;border:none;color:var(--muted);opacity:.7;padding:2px 8px;border-radius:8px;font-size:14px}
+.pen:hover{opacity:1;color:var(--ink);background:var(--surface2)}
+input[type=text],input[type=number],textarea{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:10px 14px;width:100%}
+textarea{min-height:140px;resize:vertical;line-height:1.9}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--surface2);border:1px solid var(--line);padding:8px 18px;border-radius:999px;z-index:90;font-size:14px}
+.loading{display:grid;place-items:center;height:100%;color:var(--muted)}
+
+/* ================= Wizard ================= */
+.wz{min-height:100%;width:100%;display:flex;flex-direction:column;position:relative;overflow:hidden;transition:background .8s}
+.wz-top{display:flex;align-items:center;gap:12px;padding:14px 20px;position:relative;z-index:3}
+.acts{display:flex;gap:6px;flex:1;max-width:520px}
+.act{flex:1;display:grid;gap:4px}
+.act span{font-size:12px;font-weight:700;opacity:.55}
+.act.on span{opacity:1}
+.act .bar{height:4px;border-radius:9px;background:rgba(127,140,170,.25);overflow:hidden}
+.act .bar i{display:block;height:100%;border-radius:9px;background:currentColor}
+.wz-main{flex:1;display:flex;align-items:center;justify-content:center;padding:10px 20px 30px;position:relative;z-index:2}
+.q{width:min(660px,100%);display:grid;gap:18px;animation:rise .5s ease both}
+@keyframes rise{from{transform:translateY(12px)}to{transform:none}}
+.q .kick{font-size:13px;font-weight:700;letter-spacing:.02em}
+.q h1{font-size:clamp(23px,3.6vw,31px);font-weight:800}
+.q .help{margin:-6px 0 0;opacity:.75;max-width:60ch}
+.wz-foot{display:flex;gap:10px;align-items:center;margin-top:6px}
+.hint{font-size:12.5px;opacity:.6}
+
+/* worlds */
+.w-intro{background:radial-gradient(90% 70% at 70% 0%,#1c2747 0%,#0b1221 70%)}
+.w-sci{background-color:#0a1d22;background-image:linear-gradient(rgba(76,192,182,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(76,192,182,.07) 1px,transparent 1px);background-size:28px 28px;color:#e6f4f2}
+.w-sci .kick{color:var(--sci)} .w-sci .act{color:var(--sci)}
+.w-sci .btn.pri{background:var(--sci);border-color:var(--sci);color:#04201d}
+.w-imag{background:linear-gradient(180deg,#b9c8f5 0%,#e3d6f5 45%,#fbe3d8 100%);color:#2a2453}
+.w-imag .kick{color:#6d4fc4} .w-imag .act{color:#6d4fc4}
+.w-imag input[type=text],.w-imag textarea{background:rgba(255,255,255,.55);border-color:rgba(109,79,196,.25);color:#2a2453}
+.w-imag .btn{background:rgba(255,255,255,.55);border-color:rgba(109,79,196,.25);color:#2a2453}
+.w-imag .btn.pri{background:#4b3a96;border-color:#4b3a96;color:#fff}
+.w-imag .btn.ghost{background:none;border-color:transparent;color:#5b5585}
+.w-imag .chip{background:rgba(255,255,255,.5);border-color:rgba(109,79,196,.25);color:#2a2453}
+.w-imag .chip.on{background:#4b3a96;color:#fff;border-color:#4b3a96}
+.w-imag .li{border-color:rgba(109,79,196,.18)}
+.w-imag .pen{color:#5b5585}
+.w-com{background:linear-gradient(180deg,#1b1530 0%,#2b1b2a 55%,#3a2219 100%);color:#f6e9e2}
+.w-com .kick{color:var(--commit)} .w-com .act{color:var(--commit)}
+.w-com .btn.pri{background:var(--commit);border-color:var(--commit);color:#2a0d02}
+.w-final{background:radial-gradient(70% 60% at 50% 20%,#1c2550 0%,#070b16 70%)}
+.w-final .btn.pri{background:var(--star);border-color:var(--star);color:#1a1405}
+
+/* clouds */
+.clouds{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+.cloud{position:absolute;background:#fff;border-radius:999px;filter:blur(18px);opacity:.75;animation:drift linear infinite}
+@keyframes drift{from{transform:translateX(-30vw)}to{transform:translateX(130vw)}}
+.music{display:flex;align-items:center;gap:6px}
+.music button{background:rgba(255,255,255,.55);border:1px solid rgba(109,79,196,.25);color:#2a2453;border-radius:999px;padding:4px 12px;font-size:13px}
+/* commitment scenery */
+.ridge{position:absolute;left:0;right:0;bottom:0;width:100%;height:38%;pointer-events:none;z-index:1;opacity:.9}
+/* stars */
+.sky{position:absolute;inset:0;pointer-events:none;z-index:1}
+
+/* inputs */
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:14.5px}
+.chip.on{background:var(--ink);color:#0b1221;border-color:var(--ink);font-weight:700}
+.w-sci .chip.on{background:var(--sci);border-color:var(--sci);color:#04201d}
+.w-com .chip.on{background:var(--commit);border-color:var(--commit);color:#2a0d02}
+.list{display:grid;gap:0}
+.li{display:flex;gap:10px;align-items:center;padding:8px 2px;border-bottom:1px solid rgba(127,140,170,.2)}
+.li p{margin:0;flex:1}
+.li .tag{font-size:12px;border-radius:999px;padding:1px 10px;border:1px solid currentColor;white-space:nowrap}
+.addrow{display:flex;gap:8px}
+.addrow input{flex:1}
+.bizrow{display:grid;grid-template-columns:1fr 130px 34px;gap:8px;align-items:center}
+.slider{display:grid;grid-template-columns:150px 1fr 34px;gap:12px;align-items:center}
+.slider input{width:100%;accent-color:currentColor}
+.radar{width:100%;max-width:340px;margin:0 auto;display:block}
+.bacon{display:grid;gap:14px;text-align:center}
+.bacon .card{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:18px;padding:26px 22px;font-size:20px;font-weight:700}
+.bacon .opts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.bacon .opts button{background:var(--surface2);border:1.5px solid var(--line);border-radius:14px;padding:10px 6px;display:grid;gap:2px}
+.bacon .opts button b{font-size:15.5px}
+.bacon .opts button span{font-size:11.5px;opacity:.7;line-height:1.5}
+.bacon .opts button:hover{border-color:var(--c)}
+.dots{display:flex;gap:6px;justify-content:center}
+.dots i{width:9px;height:9px;border-radius:50%;background:var(--line)}
+.dots i.done{background:var(--sci)}
+.stationbox{border:1px solid rgba(238,122,76,.3);border-radius:16px;padding:12px 14px;display:grid;gap:8px;background:rgba(0,0,0,.15)}
+.stationbox b{color:var(--commit)}
+.pledge{border:1px solid rgba(238,122,76,.35);border-radius:18px;padding:18px;background:rgba(0,0,0,.2);display:grid;gap:10px}
+.pledge .ns{font-size:20px;font-weight:800;color:var(--star)}
+.final-star{width:120px;height:120px;margin:0 auto;display:block}
+.hrow{display:grid;grid-template-columns:1fr auto 40px;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.hrow:last-child{border-bottom:none}
+.hrow .hn{display:grid;gap:3px;min-width:0}
+.hrow .bar{max-width:260px}
+.hrow.ok b{color:var(--good)}
+.full{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--line);background:none;color:var(--muted)}
+.full.on{background:var(--good);border-color:var(--good);color:#06210f;font-weight:900}
+.dot{display:inline-block;width:9px;height:9px;border-radius:3px;margin-inline-end:6px}
+.mood{display:flex;align-items:center;gap:12px;padding:5px 0}
+.mood>span{width:60px;color:var(--muted);font-size:14px}
+.scale{display:flex;gap:6px}
+.scale button{width:38px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface2)}
+.scale button.on{background:var(--star);border-color:var(--star);color:#1a1405;font-weight:900}
+.sugg{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.sugg button{background:none;border:1px dashed var(--line);border-radius:999px;padding:3px 12px;font-size:13px;color:var(--muted)}
+.sugg button:hover{color:var(--ink);border-color:var(--muted)}
+.wtable{display:grid;gap:2px;margin-top:8px}
+.wtable div{display:grid;grid-template-columns:1fr 26px 36px 64px;gap:6px;font-size:13.5px;align-items:center}
+.wtable em{font-style:normal;font-size:12px}
+.vs{padding:8px 0;border-bottom:1px solid var(--line)}
+.add{background:none;border:1px dashed var(--line);color:var(--muted);border-radius:12px;padding:7px 12px;width:100%;text-align:center;margin-top:8px}
+.add:hover{color:var(--ink);border-color:var(--muted)}
+.fboard{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.fcol{background:var(--bg);border-radius:14px;padding:10px;border-top:3px solid var(--c);display:grid;gap:8px;align-content:start}
+.fh{display:flex;justify-content:space-between}
+.fcard{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:9px 10px;cursor:pointer;display:grid;gap:4px}
+.fcard:hover{border-color:var(--c)}
+.fcard p{margin:0;font-size:14.5px}
+.fcard.rej p{text-decoration:line-through;color:var(--muted)}
+.fcard .tag{font-size:12px;border:1px solid currentColor;border-radius:999px;padding:0 8px;justify-self:start}
+.skyband{position:relative;overflow:hidden;border-radius:18px;padding:22px 20px;background:linear-gradient(180deg,#b9c8f5 0%,#e3d6f5 55%,#fbe3d8 100%);color:#2a2453}
+.skyband .btn{background:rgba(255,255,255,.6);border-color:rgba(109,79,196,.25);color:#2a2453}
+.strow{display:grid;grid-template-columns:170px 1fr 48px;gap:12px;align-items:center;padding:9px 6px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:10px}
+.strow:hover{background:var(--surface2)}
+.strow:last-child{border-bottom:none}
+select{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:9px 10px;width:100%;color:inherit}
+select option{color:#111}
+@media (max-width:760px){.fboard{grid-template-columns:1fr 1fr}.strow{grid-template-columns:120px 1fr 40px}}
+.micwrap{position:relative;display:block;width:100%}
+.addrow .micwrap{flex:1}
+.micwrap input[type=text]{padding-left:48px}
+.micwrap textarea{padding-left:48px}
+.mic{position:absolute;left:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;border:1px solid rgba(127,140,170,.35);background:rgba(127,140,170,.16);color:inherit;display:grid;place-items:center;padding:0}
+.micwrap.ta .mic{top:8px;transform:none}
+.mic svg{width:18px;height:18px}
+.mic:hover{background:rgba(127,140,170,.3)}
+.mic.on{background:#e1665e;border-color:#e1665e;color:#fff;animation:pulse 1.6s ease-in-out infinite}
+.mic-live{font-size:13.5px;opacity:.8;min-height:1.3em}
+.mic-live:empty{display:none}
+.intro{position:fixed;inset:0;z-index:70;background:radial-gradient(90% 70% at 70% 0%,#1c2747 0%,#0b1221 70%);display:flex;flex-direction:column;overflow:auto}
+.intro-top{display:flex;justify-content:space-between;align-items:center;padding:14px 18px}
+.intro-body{flex:1;display:flex;align-items:center;justify-content:center;padding:6px 20px 20px}
+.slide{width:min(560px,100%);display:grid;gap:14px;animation:rise .45s ease both}
+.slide .art{width:100%;max-width:300px;height:170px;margin:0 auto 4px;display:block}
+.slide .kick{font-size:13px;font-weight:700;color:var(--star)}
+.slide h1{font-size:clamp(22px,5vw,30px);font-weight:800}
+.slide p{margin:0;color:#c9d2e6;max-width:60ch}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.trio div{border-radius:16px;padding:12px;border:1px solid var(--line);background:var(--surface);display:grid;gap:4px}
+.trio b{font-size:16px}
+.trio span{font-size:13px;color:var(--muted);line-height:1.7}
+.steps4{display:grid;gap:8px}
+.steps4>div{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.steps4 i{font-style:normal;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--surface2);font-weight:900;color:var(--star)}
+.steps4 b{display:block}
+.steps4 span{font-size:13.5px;color:var(--muted)}
+.intro-foot{display:flex;align-items:center;gap:10px;padding:14px 20px calc(18px + env(safe-area-inset-bottom));max-width:600px;width:100%;margin:0 auto}
+.idots{display:flex;gap:6px;flex:1}
+.idots i{width:8px;height:8px;border-radius:9px;background:var(--line);transition:width .2s}
+.idots i.on{width:22px;background:var(--star)}
+.intro .btn.pri{background:var(--star);border-color:var(--star);color:#1a1405}
+.help-btn{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--muted);font-weight:700;flex:none}
+.help-btn:hover{color:var(--ink);border-color:var(--muted)}
+.tab svg{display:none;width:20px;height:20px}
+/* vertical trail for phones */
+.vtrail{display:grid;gap:0;padding:6px 4px}
+.vt-row{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:start;position:relative;padding-bottom:16px}
+.vt-row::before{content:"";position:absolute;right:21px;top:28px;bottom:-2px;border-right:2px dashed #3b4669}
+.vt-row:last-child::before{display:none}
+.vt-row.done::before{border-right:2px solid var(--good)}
+.vt-node{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--surface2);border:2px solid #cfd8ee;font-weight:900;font-size:14px;position:relative;z-index:1}
+.vt-row.done .vt-node{background:var(--good);border-color:var(--good);color:#06210f}
+.vt-row.next .vt-node{border-color:var(--commit);box-shadow:0 0 0 4px rgba(238,122,76,.2)}
+.vt-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer;display:grid;gap:4px}
+.vt-stone{display:flex;gap:8px;align-items:center;font-size:13px;color:#e9b3a0;background:none;border:1px dashed rgba(238,122,76,.4);border-radius:10px;padding:5px 10px;text-align:right;width:100%}
+.vt-me{display:inline-flex;align-items:center;gap:6px;background:var(--star);color:#1a1405;font-weight:700;border-radius:999px;padding:2px 12px;font-size:12.5px;justify-self:start}
+.mob{display:none}
+.ai-box{border:1px dashed currentColor;border-radius:14px;padding:12px;opacity:.95;white-space:pre-wrap;font-size:14.5px}
+
+/* ================= App ================= */
+.app{min-height:100%}
+.top{position:sticky;top:0;z-index:20;background:rgba(11,18,33,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top-in{max-width:980px;margin:0 auto;padding:10px 16px;display:flex;gap:12px;align-items:center}
+.top .star{width:34px;height:34px;flex:none}
+.top .ns{flex:1;min-width:0}
+.top .ns small{display:block;font-size:11px;color:var(--star);font-weight:700}
+.top .ns div{font-size:15px;font-weight:700;line-height:1.5}
+.save{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.tabs{max-width:980px;margin:0 auto;padding:0 16px;display:flex;gap:2px}
+.tab{background:none;border:none;border-bottom:2px solid transparent;padding:8px 14px;color:var(--muted);font-weight:500}
+.tab[aria-selected="true"]{color:var(--ink);border-color:var(--star)}
+main{max-width:980px;margin:0 auto;padding:18px 16px 90px;display:grid;gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+.head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.head h3{font-size:16.5px;flex:1}
+.grid2{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.hello{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.hello .d{font-size:22px;font-weight:900}
+.pill{display:inline-flex;align-items:center;gap:8px;background:var(--surface2);border:1.5px solid var(--line);border-radius:999px;padding:7px 14px;font-weight:500}
+.pill .tk{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--muted);display:grid;place-items:center;font-size:11px}
+.pill.on{border-color:var(--good);background:rgba(92,201,138,.14)}
+.pill.on .tk{background:var(--good);border-color:var(--good);color:#06210f}
+.stepper{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.stepper:last-child{border-bottom:none}
+.stp{display:flex;align-items:center;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.stp button{background:var(--surface2);border:none;width:38px;height:36px;font-size:18px}
+.stp span{min-width:58px;text-align:center;font-weight:700}
+.check{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line)}
+.check:last-child{border-bottom:none}
+.check input{width:19px;height:19px;margin-top:6px;accent-color:var(--good);flex:none}
+.check.done span{color:var(--muted);text-decoration:line-through}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.quick button{background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:12px 8px;font-weight:700}
+.quick button:hover{border-color:var(--muted)}
+.law{border-inline-start:4px solid var(--star)}
+.map{background:radial-gradient(120% 90% at 15% 0%,#1a2547 0%,#0d1529 55%,#0b1221 100%);border:1px solid var(--line);border-radius:18px;overflow-x:auto}
+.map svg{display:block;width:100%;min-width:720px;height:auto}
+.ms-dot,.stone{cursor:pointer}
+.tiles{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:grid;gap:4px}
+.tile .v{font-size:26px;font-weight:900;line-height:1.2}
+.tile .l{font-size:13px;color:var(--muted)}
+.bar{height:6px;border-radius:9px;background:var(--surface2);overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:9px}
+.stack{display:flex;height:12px;border-radius:7px;overflow:hidden;background:var(--surface2)}
+.stack i{display:block;height:100%}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-inline-end:5px}
+.ev{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line)}
+.ev:last-child{border-bottom:none}
+.ev p{margin:0;flex:1}
+.ev .tag{font-size:12px;border-radius:999px;padding:1px 10px;border:1px solid currentColor;white-space:nowrap}
+.plan-sec{border-top:4px solid var(--c);display:grid;gap:14px;align-content:start}
+.plan-sec .grid2{align-items:start}
+.plan-sec h2{font-size:19px;color:var(--c)}
+.blk{display:grid;gap:4px}
+.blk .bt{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--muted)}
+.blk ul{margin:0;padding-inline-start:18px}
+.blk p{margin:0}
+/* board */
+.board-ov{position:fixed;inset:0;background:var(--bg);z-index:40;overflow:auto}
+.board{max-width:980px;margin:0 auto;padding:18px 16px 60px;display:grid;gap:16px}
+.cards{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.vcard{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.vcard.done{border-color:rgba(92,201,138,.6)}
+.vimg{position:relative;aspect-ratio:4/3;background:var(--surface2);overflow:hidden;cursor:pointer}
+.vimg img,.vimg svg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.vimg input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.vimg .ph{position:absolute;bottom:8px;left:8px;background:rgba(0,0,0,.5);color:#fff;font-size:12px;border-radius:999px;padding:1px 10px}
+.vbody{padding:12px;display:grid;gap:8px;flex:1}
+.vbody p{margin:0;font-weight:500}
+.vact{display:flex;gap:6px;align-items:center;margin-top:auto}
+.vact label{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted);cursor:pointer}
+.vact input{width:17px;height:17px;accent-color:var(--good)}
+.pager{display:flex;gap:6px;flex-wrap:wrap}
+.pager button{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:13px;color:var(--muted)}
+.pager button.on{border-color:var(--star);color:var(--ink)}
+/* modal */
+.ov{position:fixed;inset:0;background:rgba(3,6,14,.72);display:flex;align-items:center;justify-content:center;z-index:60;padding:16px}
+.modal{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;width:min(520px,100%);max-height:90vh;overflow:auto;display:grid;gap:12px}
+.modal label{display:grid;gap:4px;font-size:13.5px;color:var(--muted)}
+
+@media (max-width:620px){
+  .bacon .opts{grid-template-columns:repeat(2,1fr)}
+  .slider{grid-template-columns:110px 1fr 28px}
+  .bizrow{grid-template-columns:1fr 96px 30px}
+  .quick{grid-template-columns:1fr 1fr 1fr}
+  .top .ns div{font-size:13.5px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@keyframes pulse{0%,100%{opacity:.9}50%{opacity:.35}}
+.pulse{animation:pulse 2.6s ease-in-out infinite}
+@media (max-width:640px){
+  .desk{display:none}.mob{display:block}
+  .top{backdrop-filter:none;background:#0b1221}
+  .save{display:none}
+  .ridge{opacity:.45}
+  .tabs{position:fixed;bottom:0;left:0;right:0;z-index:30;background:rgba(11,18,33,.97);border-top:1px solid var(--line);padding:2px 4px calc(2px + env(safe-area-inset-bottom));justify-content:space-around;backdrop-filter:blur(8px)}
+  .tab{flex:1;display:grid;justify-items:center;gap:1px;font-size:11.5px;padding:7px 0 6px;border-bottom:none;border-top:2px solid transparent}
+  .tab[aria-selected="true"]{border-top-color:var(--star);color:var(--star)}
+  .tab svg{display:block}
+  main{padding:14px 12px 110px;gap:12px}
+  .card{padding:14px;border-radius:16px}
+  .top-in{padding:8px 12px}
+  .top .ns div{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .hello .d{font-size:19px}
+  .hrow{grid-template-columns:1fr auto 38px;gap:8px}
+  .stp button{width:34px;height:34px}
+  .stp span{min-width:46px}
+  .mood{gap:8px}.mood>span{width:48px}
+  .scale button{width:36px}
+  .fboard{grid-template-columns:1fr}
+  .tiles{grid-template-columns:1fr 1fr}
+  .tile .v{font-size:22px}
+  .wtable div{grid-template-columns:1fr 24px 34px 60px}
+  .trio{grid-template-columns:1fr}
+  .wz-top{flex-wrap:wrap;padding:10px 14px;gap:8px}
+  .acts{order:3;flex-basis:100%;max-width:none}
+  .wz-main{align-items:flex-start;padding:14px 16px 28px}
+  .q{gap:14px}
+  .cards{grid-template-columns:1fr 1fr;gap:10px}
+  .vbody{padding:9px}
+  .vbody p{font-size:14px}
+  .board{padding:12px 12px 60px}
+  .slide .art{height:140px}
+}
+
+/* ================= Values compass (قطب‌نما) ================= */
+.w-val{background:radial-gradient(90% 70% at 50% 0%,#2b2412 0%,#0d1120 62%);color:#f4eee0}
+.w-val .kick,.w-val .act{color:var(--star)}
+.w-val .btn.pri{background:var(--star);border-color:var(--star);color:#1a1405}
+.w-val .chip.on{background:var(--star);border-color:var(--star);color:#1a1405}
+.w-val .dots i.done{background:var(--star)}
+.w-val details summary{cursor:pointer}
+.rose{position:absolute;width:min(92vw,760px);height:auto;left:50%;top:50%;transform:translate(-50%,-50%);opacity:.06;pointer-events:none;z-index:1;color:#f3c35a}
+.vdesc{font-size:14px;font-weight:400;opacity:.7;margin-top:6px}
+.vprog{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
+.duel{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:stretch}
+.dcard{background:rgba(255,255,255,.04);border:1.5px solid var(--line);border-radius:18px;padding:22px 14px;display:grid;gap:6px;align-content:center;text-align:center;min-height:150px}
+.dcard b{font-size:20px;font-weight:800}
+.dcard span{font-size:13px;opacity:.7;line-height:1.7}
+.dcard:hover{border-color:var(--star);background:rgba(243,195,90,.08)}
+.vs-or{align-self:center;color:var(--muted);font-size:13px}
+.vbox{border:1px solid rgba(243,195,90,.3);border-radius:16px;padding:12px 14px;display:grid;gap:8px;background:rgba(0,0,0,.15)}
+.vbox b{color:var(--star)}
+.compass{width:100%;max-width:360px;margin:0 auto;display:block}
+.one{text-align:center;display:grid;gap:2px;margin-top:4px}
+.one small{color:var(--star);font-weight:700;font-size:12px}
+.one b{font-size:22px;font-weight:900}
+.vrow{display:grid;grid-template-columns:28px 1fr;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.vrow:last-child{border-bottom:none}
+.vrow i{font-style:normal;font-weight:900;color:var(--muted)}
+.vrow:first-child i{color:var(--star)}
+.dfv{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.tri{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.tri button{background:var(--surface2);border:none;padding:5px 10px;font-size:13px;color:var(--muted)}
+.tri button+button{border-inline-start:1px solid var(--line)}
+.tri button.on.p{background:rgba(92,201,138,.2);color:var(--good);font-weight:700}
+.tri button.on.z{background:rgba(142,154,181,.22);color:var(--ink);font-weight:700}
+.tri button.on.n{background:rgba(225,102,94,.2);color:var(--bad);font-weight:700}
+.verdict{border-radius:14px;padding:12px 14px;border:1px solid var(--c);background:rgba(255,255,255,.03);display:grid;gap:4px;margin-top:12px}
+.verdict b{color:var(--c);font-size:16px}
+.dq{display:grid;gap:6px;margin-top:12px}
+.dq>span{font-size:13.5px;color:var(--muted)}
+.dq input[type=range]{width:100%;accent-color:var(--star)}
+.nb{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--star);margin-inline-start:4px;vertical-align:middle}
+@media (max-width:520px){.duel{grid-template-columns:1fr}.vs-or{text-align:center}.dcard{min-height:0;padding:16px 12px}.tri button{padding:5px 7px}}
+
+</style>
+</head>
+<body>
+<div id="root"><div class="loading">در حال باز کردن ناوبر…</div></div>
+<script>
+(function(){
+'use strict';
+/* ---------------- utils ---------------- */
+var FA='۰۱۲۳۴۵۶۷۸۹';
+function fa(x){return String(x).replace(/\d/g,function(d){return FA[d]})}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function uid(){return Math.random().toString(36).slice(2,9)}
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function today(){return iso(new Date())}
+function shift(s,n){var d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return iso(d)}
+function gdate(s,o){try{return new Date(s+'T12:00:00').toLocaleDateString('fa-IR-u-ca-gregory',o||{day:'numeric',month:'long',year:'numeric'})}catch(e){return s}}
+function daysTo(s){return Math.ceil((new Date(s+'T23:59:00')-new Date())/864e5)}
+function fnum(n){n=Math.round(n*10)/10;return fa(String(n).replace('.','٫'))}
+function toast(m){var t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(function(){t.remove()},2200)}
+var $=function(s,r){return (r||document).querySelector(s)};
+
+/* ---------------- content ---------------- */
+var WHEEL=[['health','سلامت جسم'],['energy','انرژی و خواب'],['money','مالی'],['work','کار و کسب‌وکار'],['growth','یادگیری و رشد'],['love','خانواده و رابطه'],['time','آزادی زمانی'],['joy','تجربه و لذت']];
+var FTYPES={fact:{n:'واقعیت',c:'#4cc0b6',d:'شاهد قابل‌اتکا دارد'},hyp:{n:'فرضیه',c:'#e8b54b',d:'هنوز آزموده نشده'},perc:{n:'برداشت',c:'#7fa3e8',d:'تفسیر من است'},feel:{n:'احساس',c:'#ee7a4c',d:'تجربه درونی من'}};
+var STONES=['پراکندگی و کارهای زیاد هم‌زمان','وابستگی کسب‌وکار به حضور من','فشار نقدینگی','فرسودگی و کم شدن انرژی','تصمیم‌های احساسی و تغییر مسیر','نبود تیم و مدیر مناسب','ترس از شکست','کمال‌گرایی','شرایط اقتصادی و سیاسی','موکول کردن زندگی به بعد'];
+var HABITS=['ورزش','مطالعه','زبان انگلیسی','ساز','نوشتن','مدیتیشن','۷ ساعت خواب','پیاده‌روی','تغذیه سالم'];
+var EXPS=['سفر به کشورهای تازه','طبیعت‌گردی منظم','مینی‌ریتایرمنت سالانه','یادگیری یک ساز','دوره‌ای زندگی در کشوری دیگر','کوهنوردی','زمان بیشتر با خانواده','نوشتن یک کتاب'];
+var LAWS=[
+ ['واقعیت بر احساس و پیش‌داوری مقدم است','هیچ تصمیم استراتژیکی فقط از روی ترس، هیجان، امید یا ناامیدی گرفته نمی‌شود.'],
+ ['تا شواهد جدی نداریم، مسیر را تغییر نمی‌دهیم','نوسان کوتاه‌مدت و شکست مقطعی دلیل تغییر استراتژی نیست.'],
+ ['به مقصد متعهد باش، نه به روش','اگر روشی کار نمی‌کند، عوضش کن. اصرار بر روش نادرست تعصب است.'],
+ ['هر انتخاب، کنار گذاشتن انتخاب دیگری است','پیش از هر پروژه تازه، هزینه فرصت را حساب کن.'],
+ ['کمتر، اما عمیق‌تر','روی چند کار مهم تمرکز کن، نه روی همه کارها.'],
+ ['سیستم بساز، نه وابستگی','هیچ کاری نباید به حضور دائمی تو وابسته باشد.'],
+ ['پیش از تعهد، ظرفیت واقعی را بسنج','زمان، پول، ریسک و توان اجرا را پیش از «بله» بسنج.'],
+ ['با آینده زندگی کن، در اکنون عمل کن','آینده در تصمیم‌های امروز حاضر است، اما امروز قربانی آینده نمی‌شود.'],
+ ['به اندازه کافی توقف کن تا واقعیت را ببینی','لازم نیست بلافاصله واکنش نشان دهی.'],
+ ['سلامت و آزادی هزینه موفقیت نیستند','موفقیتی که سلامت و آزادی را بگیرد، موفقیت نیست.']
+];
+var EVK={hard:{n:'عبور از سختی',c:'#ee7a4c'},win:{n:'پیروزی',c:'#5cc98a'},exp:{n:'تجربه زندگی',c:'#a68cf0'},review:{n:'بازبینی هفتگی',c:'#4cc0b6'}};
+var BIZC=['#4cc0b6','#a68cf0','#7fa3e8','#e8b54b','#ee7a4c','#5cc98a'];
+/* values for the card sort: [key, name, short meaning] */
+var VALS=[
+ ['freedom','آزادی','انتخاب مسیر خودم، بی‌قیدهای غیرضروری'],['health','سلامتی','مراقبت از بدن، ذهن و انرژی'],['family','خانواده','حضور و مراقبت از نزدیکانم'],
+ ['love','عشق','دوست داشتن و دوست داشته شدن عمیق'],['growth','رشد','بهتر شدن و یادگیری مداوم'],['honesty','صداقت','راست گفتن، حتی وقتی سخت است'],
+ ['adventure','ماجراجویی','تجربه‌های تازه و هیجان‌انگیز'],['contribution','اثرگذاری','بهتر کردن زندگی دیگران'],['security','امنیت','ثبات مالی و آرامش خاطر'],
+ ['creativity','خلاقیت','ساختن چیزهای تازه'],['integrity','یکپارچگی','یکی بودن حرف و عملم'],['friendship','دوستی','رفاقت‌های نزدیک و پایدار'],
+ ['achievement','دستاورد','به نتیجه رساندن کارهای مهم'],['peace','آرامش درون','سکون و تعادل ذهن'],['courage','شجاعت','عمل کردن با وجود ترس'],
+ ['wealth','ثروت','فراوانی مالی و امکان انتخاب'],['knowledge','دانش','فهمیدن عمیق جهان'],['intimacy','صمیمیت','نزدیکی واقعی و بی‌نقاب با یک نفر'],
+ ['leadership','رهبری','الهام دادن و هدایت دیگران'],['presence','حضور','زندگی در اکنون، نه فقط در آینده'],['justice','عدالت','رفتار منصفانه با همه'],
+ ['mastery','استادی','در کاری واقعاً عالی شدن'],['fun','شادی و بازی','لذت بردن و سبک بودن'],['authenticity','اصالت','خودِ واقعی‌ام بودن'],
+ ['independence','استقلال','روی پای خودم ایستادن'],['compassion','مهربانی','درک رنج دیگران و کمک به آن'],['meaning','معنا','زندگی‌ای که برایم معنا دارد'],
+ ['excellence','کیفیت','کار را درست و زیبا انجام دادن'],['nature','طبیعت','پیوند با طبیعت'],['teamwork','همکاری','ساختن با دیگران، نه تنها'],
+ ['influence','نفوذ','شکل دادن به تصمیم‌ها و جهت‌ها'],['simplicity','سادگی','کمتر، اما بهتر'],['discipline','انضباط','پایبندی به تعهد، حتی بی‌حوصله'],
+ ['spirituality','معنویت','پیوند با چیزی فراتر از خودم'],['curiosity','کنجکاوی','پرسیدن و کشف کردن'],['responsibility','مسئولیت','پذیرفتن سهم خودم'],
+ ['beauty','زیبایی','دیدن و ساختن زیبایی'],['selfcompassion','مهربانی با خود','با خودم مثل یک دوست رفتار کردن'],['innovation','نوآوری','حل مسئله به شکلی تازه'],
+ ['loyalty','وفاداری','ماندن کنار کسانی که به من اعتماد کرده‌اند'],['wisdom','خرد','دیدن تصویر بزرگ و قضاوت درست'],['recognition','دیده شدن','قدردانی شدن برای کارم'],
+ ['community','جامعه','تعلق به یک جمع و ساختن آن'],['selfrespect','عزت نفس','احترام به خود، بدون نیاز به تأیید'],['legacy','میراث','چیزی ماندگار پس از خودم'],
+ ['gratitude','قدردانی','دیدن و قدر دانستن داشته‌ها'],['purpose','هدفمندی','حرکت به سمت مقصدی روشن'],['patience','صبر','زمان دادن به چیزهایی که رشد می‌کنند'],
+ ['service','خدمت','در خدمت چیزی بزرگ‌تر از خودم'],['flexibility','انعطاف','تغییر روش بدون گم کردن مقصد'],['respect','احترام','احترام به خودم و دیگران'],
+ ['order','نظم','سازمان‌یافتگی و برنامه'],['roots','ریشه','پیوند با فرهنگ و گذشته‌ام'],['play','سبکی','جدی نگرفتن بیش از اندازه خودم']
+];
+var VSORT=[[2,'خیلی مهم','بدون آن، زندگی‌ام مال خودم نیست','#f3c35a'],[1,'مهم','ارزشمند، اما نه محوری','#7fa3e8'],[0,'کم‌اهمیت','برای من محوری نیست','#8e9ab5']];
+var DQ=['اگر فقط یکی از این دو می‌توانست جهت تصمیم‌های امسالت را تعیین کند، کدام؟','در یک تصمیم سخت، این دو با هم درگیر شده‌اند. کدام را نگه می‌داری؟','در ۸۰ سالگی، دوست داری کدام را بیشتر زندگی کرده باشی؟','اگر هیچ‌کس هرگز نمی‌فهمید، باز هم کدام را انتخاب می‌کردی؟','اگر مجبور شوی یکی را برای یک سال کنار بگذاری، کدام را نگه می‌داری؟'];
+
+/* ---------------- state ---------------- */
+function blankVal(){return {peaks:[],peakWhy:'',envy:'',anger:'',enough:'',eulogy:'',sort:{},sortLog:[],custom:[],top:[],rank:[],duels:{},duelLog:[],defs:{},live:{},liveHist:[],weekStep:'',decisions:[]}}
+function ensureVal(){var d=blankVal();P.val=P.val||{};Object.keys(d).forEach(function(k){if(P.val[k]==null)P.val[k]=d[k]})}
+function blankPlan(){return {v:2,step:0,val:blankVal(),done:false,name:'',horizon:2030,startedAt:today(),
+ sci:{biz:[],wheelNow:{},wheelHist:[],facts:[],strength:'',limit:'',gaps:[]},
+ imag:{day:'',identity:['','',''],builds:{},haves:[],exps:[],wheelFuture:{},northStar:''},
+ com:{stones:[],stations:[],habits:[],laws:LAWS.map(function(l){return {t:l[0],b:l[1],on:true}}),notDo:[],ownLaws:[]},
+ pledge:{sign:'',date:''}}}
+var P=null;            // plan
+var LOG={};            // month -> {days:{}, events:[]}
+var PH={};             // photo id -> src
+var db=null,uidv=null,mode='local',readOnly=false;
+var view='today',editStep=null,boardI=null,sampleP=null;
+var runAct=null,vsReview=false; // runAct: walking one act from the app (e.g. values)
+function blankDF(){return {text:'',s:{},dir:null,seen:null,yes:5,cost:''}}
+var DF=blankDF();       // decision filter draft
+
+/* ---------------- storage ---------------- */
+var chains={};
+function writeDoc(key,data){
+  if(mode==='db'&&!readOnly){
+    var path='data/users/'+uidv+'/'+key;
+    chains[key]=(chains[key]||Promise.resolve()).then(function(){return db.doc(path).set(data)}).then(function(){saved('ذخیره شد')}).catch(function(e){
+      if(e&&e.code==='invalid_argument'){readOnly=true;saved('فقط در این مرورگر');}
+      else saved('ذخیره نشد');
+      try{localStorage.setItem('nv_'+key,JSON.stringify(data))}catch(x){}
+    });
+  }else{try{localStorage.setItem('nv_'+key,JSON.stringify(data));saved('ذخیره در این مرورگر')}catch(x){saved('ذخیره نشد')}}
+}
+function readDoc(key){
+  if(mode==='db'){return db.doc('data/users/'+uidv+'/'+key).get().then(function(s){return s.exists?JSON.parse(JSON.stringify(s.data())):null}).catch(function(){return null})}
+  try{var v=localStorage.getItem('nv_'+key);return Promise.resolve(v?JSON.parse(v):null)}catch(e){return Promise.resolve(null)}
+}
+var timers={};
+function later(key,fn,ms){clearTimeout(timers[key]);timers[key]=setTimeout(fn,ms||700)}
+function savePlan(){saved('در حال ذخیره…');later('plan',function(){writeDoc('plan',P)})}
+function ym(d){return (d||today()).slice(0,7)}
+function month(m){return LOG[m]||(LOG[m]={days:{},events:[]})}
+function saveMonth(m){saved('در حال ذخیره…');later('log'+m,function(){writeDoc('log-'+m,month(m))})}
+function saved(t){var el=$('#save');if(el)el.textContent=t}
+function loadMonths(){
+  var m0=ym(),d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);var m1=iso(d).slice(0,7);
+  return Promise.all([readDoc('log-'+m0),readDoc('log-'+m1)]).then(function(r){LOG[m0]=r[0]||{days:{},events:[]};LOG[m1]=r[1]||{days:{},events:[]}});
+}
+function loadPhoto(id){if(PH[id]!==undefined)return;PH[id]=null;readDoc('ph-'+id).then(function(d){if(d&&d.src){PH[id]=d.src;if(boardI!=null)renderBoard()}})}
+function day(d){var m=month(ym(d));return m.days[d]||(m.days[d]={h:[],w:{},note:''})}
+function dayRead(d){var m=LOG[ym(d)];return m&&m.days[d]}
+
+/* ---------------- music: a gentle, simplified rendering inspired by Bach's Air (BWV 1068) ---------------- */
+var AU={ctx:null,master:null,on:false,timer:null,next:0,bar:0,file:null};
+var MEL=[ // [note, sixteenths]
+ [['F#5',16]],
+ [['F#5',2],['B5',1],['G5',1],['E5',1],['D5',1],['C#5',1],['D5',1],['E5',8]],
+ [['E5',2],['A5',1],['F#5',1],['D5',1],['C#5',1],['B4',1],['C#5',1],['D5',8]],
+ [['D5',2],['G5',1],['E5',1],['C#5',1],['B4',1],['A4',1],['B4',1],['C#5',4],['A4',4]],
+ [['D5',4],['F#5',4],['A5',4],['G5',2],['F#5',2]],
+ [['E5',4],['D5',2],['C#5',2],['D5',8]]
+];
+var BASS=[['D3','C#3','B2','A2'],['G2','F#2','E2','D2'],['A2','A2','G2','F#2'],['E2','E2','A2','A2'],['D2','F#2','G2','G2'],['A2','A2','D2','D2']];
+function mf(n){var m=n.match(/^([A-G])(#?)(\d)$/),k={C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]]+(m[2]?1:0);return 440*Math.pow(2,((+m[3]+1)*12+k-69)/12)}
+function voice(f,t,dur,g,type,vib){
+  var c=AU.ctx,o=c.createOscillator(),o2=c.createOscillator(),gn=c.createGain(),fl=c.createBiquadFilter();
+  o.type=type||'triangle';o2.type='sine';o.frequency.value=f;o2.frequency.value=f*1.003;
+  if(vib){var l=c.createOscillator(),lg=c.createGain();l.frequency.value=5;lg.gain.value=f*.004;l.connect(lg);lg.connect(o.frequency);lg.connect(o2.frequency);l.start(t+.4);l.stop(t+dur+.6)}
+  fl.type='lowpass';fl.frequency.value=2400;
+  gn.gain.setValueAtTime(0,t);gn.gain.linearRampToValueAtTime(g,t+Math.min(.12,dur*.3));gn.gain.setValueAtTime(g,t+dur*.85);gn.gain.exponentialRampToValueAtTime(.0001,t+dur+.5);
+  o.connect(fl);o2.connect(fl);fl.connect(gn);gn.connect(AU.master);gn.connect(AU.rev);
+  o.start(t);o2.start(t);o.stop(t+dur+.6);o2.stop(t+dur+.6);
+}
+function schedule(){
+  var c=AU.ctx,S16=.26;
+  while(AU.next<c.currentTime+1.2){
+    var b=AU.bar%MEL.length,t=AU.next,acc=0;
+    MEL[b].forEach(function(n){voice(mf(n[0]),t+acc*S16,n[1]*S16,.16,'triangle',n[1]>=4);acc+=n[1]});
+    BASS[b].forEach(function(n,i){var tt=t+i*4*S16;voice(mf(n),tt,2*S16*.9,.1,'sine');voice(mf(n)/2,tt+2*S16,2*S16*.9,.09,'sine')});
+    AU.next+=16*S16;AU.bar++;
+  }
+}
+function musicStart(){
+  try{
+    if(AU.file){AU.file.play().catch(function(){});AU.on=true;musicUI();return}
+    if(!AU.ctx){var C=window.AudioContext||window.webkitAudioContext;if(!C)return;AU.ctx=new C();AU.master=AU.ctx.createGain();AU.master.gain.value=0;AU.master.connect(AU.ctx.destination);
+      var len=AU.ctx.sampleRate*3,buf=AU.ctx.createBuffer(2,len,AU.ctx.sampleRate);for(var ch=0;ch<2;ch++){var d=buf.getChannelData(ch);for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)}
+      var cv=AU.ctx.createConvolver();cv.buffer=buf;AU.rev=AU.ctx.createGain();AU.rev.gain.value=.5;AU.rev.connect(cv);cv.connect(AU.ctx.destination)}
+    AU.ctx.resume();AU.master.gain.cancelScheduledValues(AU.ctx.currentTime);AU.master.gain.linearRampToValueAtTime(.9,AU.ctx.currentTime+2);
+    if(!AU.timer){AU.next=AU.ctx.currentTime+.2;AU.bar=0;AU.timer=setInterval(schedule,250);schedule()}
+    AU.on=true;musicUI();
+  }catch(e){}
+}
+function musicStop(){
+  AU.on=false;
+  if(AU.file){AU.file.pause()}
+  if(AU.ctx){var c=AU.ctx;AU.master.gain.cancelScheduledValues(c.currentTime);AU.master.gain.setValueAtTime(AU.master.gain.value,c.currentTime);AU.master.gain.linearRampToValueAtTime(0,c.currentTime+1.2);setTimeout(function(){if(!AU.on){clearInterval(AU.timer);AU.timer=null;c.suspend()}},1400)}
+  musicUI();
+}
+function musicUI(){var b=$('#mus');if(b)b.textContent=AU.on?'❚❚ موسیقی':'▶ موسیقی'}
+
+/* ---------------- illustrations (from the navigator) ---------------- */
+var ARTS=[[/بیمارستان|شرکت|کسب|بورس|IPO|مشتری/i,'hospital',['#123b3c','#2a6e69']],[/دلار|درآمد|ثروت|مالی|پول|سود/,'money',['#3a2a0c','#8a6a1c']],[/ویلا|خانه|آپارتمان|ملک/,'house',['#2b2350','#c26b4a']],[/جهان|بین‌المللی|Global|GCC/i,'globe',['#14254a','#3d5fa8']],[/سرمایه|راند|Seed/i,'rocket',['#2b1a3d','#7b4fc2']],[/انگلیسی|زبان/,'talk',['#3a300c','#a8862a']],[/ورزش|سلامت|بدن|شنا/,'heart',['#103a26','#2f8a5a']],[/ساز|ویولن|موسیقی/,'music',['#3d1e14','#b25a36']],[/مطالعه|علم|کتاب|نوشتن/,'book',['#1d2340','#5865a8']],[/سفر|طبیعت|آزادی|مینی|کوه/,'travel',['#16324a','#3f8ab0']],[/تیم|مدیر/,'team',['#152f3a','#3a8a8a']]];
+var artN=0;
+function art(text){var k='star',cols=['#1a2547','#3a3f7a'];for(var i=0;i<ARTS.length;i++){if(ARTS[i][0].test(text)){k=ARTS[i][1];cols=ARTS[i][2];break}}
+ var id='ag'+(artN++),W='#fff',D={
+ hospital:'<rect x="52" y="34" width="56" height="62" rx="3" fill="'+W+'" fill-opacity=".9"/><rect x="72" y="74" width="16" height="22" fill="'+cols[0]+'"/><path d="M76 46h8v8h8v8h-8v8h-8v-8h-8v-8h8z" fill="#e1665e"/><rect x="30" y="58" width="22" height="38" fill="'+W+'" fill-opacity=".5"/><rect x="108" y="52" width="24" height="44" fill="'+W+'" fill-opacity=".5"/>',
+ money:'<g fill="#f3c35a" stroke="'+cols[0]+'" stroke-width="2"><ellipse cx="62" cy="88" rx="22" ry="7"/><ellipse cx="62" cy="80" rx="22" ry="7"/><ellipse cx="62" cy="72" rx="22" ry="7"/><ellipse cx="100" cy="88" rx="22" ry="7"/><ellipse cx="100" cy="80" rx="22" ry="7"/><ellipse cx="100" cy="72" rx="22" ry="7"/><ellipse cx="100" cy="64" rx="22" ry="7"/><ellipse cx="100" cy="56" rx="22" ry="7"/></g>',
+ house:'<circle cx="120" cy="34" r="12" fill="#f3c35a"/><path d="M0 92 Q40 70 80 86 T160 80 V120 H0Z" fill="'+W+'" fill-opacity=".25"/><path d="M50 66 L80 44 L110 66 V96 H50Z" fill="'+W+'" fill-opacity=".92"/><path d="M44 68 L80 40 L116 68" stroke="#e1665e" stroke-width="5" fill="none" stroke-linejoin="round"/><rect x="72" y="76" width="16" height="20" fill="'+cols[0]+'"/>',
+ globe:'<circle cx="80" cy="62" r="34" fill="none" stroke="'+W+'" stroke-width="3"/><ellipse cx="80" cy="62" rx="14" ry="34" fill="none" stroke="'+W+'" stroke-width="2" stroke-opacity=".8"/><path d="M46 62h68M51 45h58M51 79h58" stroke="'+W+'" stroke-width="2" stroke-opacity=".7"/>',
+ rocket:'<path d="M80 22 C96 36 98 64 92 84 H68 C62 64 64 36 80 22Z" fill="'+W+'"/><circle cx="80" cy="52" r="7" fill="'+cols[0]+'"/><path d="M68 72 L56 90 L70 86Z M92 72 L104 90 L90 86Z" fill="#e1665e"/><path d="M72 88 Q80 110 88 88" fill="#f3c35a"/>',
+ talk:'<rect x="34" y="30" width="62" height="40" rx="10" fill="'+W+'"/><path d="M48 70 L44 84 L60 70Z" fill="'+W+'"/><text x="65" y="57" text-anchor="middle" font-size="18" font-weight="900" fill="'+cols[0]+'">EN</text><rect x="78" y="56" width="50" height="32" rx="9" fill="'+W+'" fill-opacity=".55"/>',
+ heart:'<path d="M80 92 C40 66 44 34 66 34 C74 34 78 40 80 44 C82 40 86 34 94 34 C116 34 120 66 80 92Z" fill="#e1665e"/><path d="M30 64h30l6-12 8 24 6-12h50" stroke="'+W+'" stroke-width="3" fill="none" stroke-linejoin="round"/>',
+ music:'<path d="M66 82V36l44-8v46" stroke="'+W+'" stroke-width="4" fill="none"/><ellipse cx="58" cy="84" rx="10" ry="8" fill="'+W+'"/><ellipse cx="102" cy="76" rx="10" ry="8" fill="'+W+'"/>',
+ book:'<path d="M30 40c17-6 34-6 50 4 16-10 33-10 50-4v52c-17-6-34-6-50 4-16-10-33-10-50-4z" fill="'+W+'" fill-opacity=".92"/><path d="M80 44v52" stroke="'+cols[0]+'" stroke-width="2"/><path d="M80 14 L83 24 L93 26 L83 28 L80 38 L77 28 L67 26 L77 24Z" fill="#f3c35a"/>',
+ travel:'<path d="M0 100 L40 56 L66 82 L96 44 L160 100 V120 H0Z" fill="'+W+'" fill-opacity=".85"/><path d="M96 44 L86 58 L96 54 L106 58Z" fill="'+cols[1]+'"/><path d="M104 26 l26 -6 l-6 6 l8 6 l-6 0 l-8 -4 l-14 4z" fill="'+W+'"/>',
+ team:'<g fill="'+W+'"><circle cx="80" cy="44" r="12"/><path d="M58 92c0-18 10-28 22-28s22 10 22 28z"/><circle cx="46" cy="54" r="9" fill-opacity=".6"/><path d="M30 94c0-14 7-22 16-22s16 8 16 22z" fill-opacity=".6"/><circle cx="114" cy="54" r="9" fill-opacity=".6"/><path d="M98 94c0-14 7-22 16-22s16 8 16 22z" fill-opacity=".6"/></g>',
+ star:'<path d="M80 22 L87 50 L116 56 L87 62 L80 92 L73 62 L44 56 L73 50Z" fill="#f3c35a"/>'};
+ return '<svg viewBox="0 0 160 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+cols[0]+'"/><stop offset="1" stop-color="'+cols[1]+'"/></linearGradient></defs><rect width="160" height="120" fill="url(#'+id+')"/>'+D[k]+'</svg>'}
+
+/* ---------------- radar ---------------- */
+function radar(now,fut,color){
+  var cx=170,cy=150,R=110,n=WHEEL.length,pts=function(o){return WHEEL.map(function(w,i){var a=-Math.PI/2+i*2*Math.PI/n,v=(+o[w[0]]||0)/10;return [cx+Math.cos(a)*R*v,cy+Math.sin(a)*R*v].map(function(x){return x.toFixed(1)}).join(',')}).join(' ')};
+  var g='';for(var r=1;r<=5;r++){g+='<polygon points="'+WHEEL.map(function(w,i){var a=-Math.PI/2+i*2*Math.PI/n;return (cx+Math.cos(a)*R*r/5).toFixed(1)+','+(cy+Math.sin(a)*R*r/5).toFixed(1)}).join(' ')+'" fill="none" stroke="currentColor" stroke-opacity=".15"/>'}
+  var lb=WHEEL.map(function(w,i){var a=-Math.PI/2+i*2*Math.PI/n;return '<text x="'+(cx+Math.cos(a)*(R+22)).toFixed(1)+'" y="'+(cy+Math.sin(a)*(R+22)+4).toFixed(1)+'" text-anchor="middle" font-size="11.5" fill="currentColor" fill-opacity=".8">'+w[1]+'</text>'}).join('');
+  return '<svg class="radar" viewBox="0 0 340 300" aria-label="چرخ زندگی">'+g+lb+
+   (fut?'<polygon points="'+pts(fut)+'" fill="#a68cf0" fill-opacity=".18" stroke="#a68cf0" stroke-width="2" stroke-dasharray="5 4"/>':'')+
+   '<polygon points="'+pts(now)+'" fill="'+(color||'#4cc0b6')+'" fill-opacity=".25" stroke="'+(color||'#4cc0b6')+'" stroke-width="2"/></svg>';
+}
+
+/* ================= INTRO ================= */
+var introI=0,introOpen=false;
+var IART={
+ star:'<svg class="art" viewBox="0 0 300 170" aria-hidden="true"><defs><radialGradient id="ia1"><stop offset="0" stop-color="#fff6d6"/><stop offset=".35" stop-color="#f3c35a" stop-opacity=".55"/><stop offset="1" stop-color="#f3c35a" stop-opacity="0"/></radialGradient><linearGradient id="ia2" x1="1" x2="0"><stop offset="0" stop-color="#4cc0b6"/><stop offset=".5" stop-color="#ee7a4c"/><stop offset="1" stop-color="#a68cf0"/></linearGradient></defs><circle cx="70" cy="40" r="36" fill="url(#ia1)" class="pulse"/><path d="M70 14 L74 36 L96 40 L74 44 L70 66 L66 44 L44 40 L66 36Z" fill="#f3c35a"/><path d="M0 170 L0 140 L60 92 L110 128 L170 80 L230 120 L300 100 L300 170Z" fill="#1d2747"/><path d="M290 150 C240 145 220 120 180 118 C140 116 120 96 92 70" fill="none" stroke="url(#ia2)" stroke-width="3" stroke-dasharray="3 7" stroke-linecap="round"/><circle cx="290" cy="150" r="6" fill="#4cc0b6"/></svg>',
+ trio:'<svg class="art" viewBox="0 0 300 170" aria-hidden="true"><g fill="none" stroke-width="2"><rect x="20" y="40" width="80" height="80" rx="14" stroke="#4cc0b6"/><path d="M20 60h80M20 80h80M20 100h80M40 40v80M60 40v80M80 40v80" stroke="#4cc0b6" stroke-opacity=".3"/></g><circle cx="60" cy="80" r="10" fill="#4cc0b6"/><g><ellipse cx="150" cy="78" rx="34" ry="16" fill="#e3d6f5"/><ellipse cx="166" cy="70" rx="22" ry="14" fill="#fff"/><ellipse cx="140" cy="88" rx="26" ry="11" fill="#cfd9ff"/></g><g><path d="M200 120 L230 70 L250 98 L262 82 L285 120Z" fill="#3a2219" stroke="#ee7a4c"/><path d="M210 120 C230 110 240 100 262 86" stroke="#ee7a4c" stroke-dasharray="3 5" fill="none"/></g><text x="60" y="150" text-anchor="middle" fill="#4cc0b6" font-size="13" font-weight="700">علم</text><text x="150" y="150" text-anchor="middle" fill="#a68cf0" font-size="13" font-weight="700">خیال</text><text x="243" y="150" text-anchor="middle" fill="#ee7a4c" font-size="13" font-weight="700">تعهد</text></svg>',
+ phone:'<svg class="art" viewBox="0 0 300 170" aria-hidden="true"><rect x="110" y="8" width="80" height="154" rx="14" fill="#121b2f" stroke="#26324f" stroke-width="2"/><rect x="120" y="26" width="60" height="10" rx="5" fill="#26324f"/><g><rect x="120" y="46" width="60" height="16" rx="8" fill="#5cc98a" fill-opacity=".25" stroke="#5cc98a"/><rect x="120" y="68" width="60" height="16" rx="8" fill="#19243d" stroke="#26324f"/><rect x="120" y="90" width="40" height="6" rx="3" fill="#4cc0b6"/><rect x="120" y="102" width="52" height="6" rx="3" fill="#a68cf0"/><rect x="120" y="114" width="30" height="6" rx="3" fill="#e8b54b"/></g><g fill="#f3c35a"><circle cx="128" cy="140" r="5"/><circle cx="142" cy="140" r="5"/><circle cx="156" cy="140" r="5"/><circle cx="170" cy="140" r="5" fill="#26324f"/></g><path d="M40 60 h50 M40 80 h40 M40 100 h46" stroke="#26324f" stroke-width="6" stroke-linecap="round"/><path d="M210 60 h50 M220 80 h40 M214 100 h46" stroke="#26324f" stroke-width="6" stroke-linecap="round"/></svg>',
+ lock:'<svg class="art" viewBox="0 0 300 170" aria-hidden="true"><rect x="110" y="70" width="80" height="70" rx="12" fill="#19243d" stroke="#f3c35a" stroke-width="2"/><path d="M128 70 V52 a22 22 0 0 1 44 0 V70" fill="none" stroke="#f3c35a" stroke-width="5"/><circle cx="150" cy="100" r="8" fill="#f3c35a"/><rect x="147" y="104" width="6" height="16" rx="3" fill="#f3c35a"/></svg>'
+};
+var INTRO=[
+ function(){return IART.star+'<div class="kick">به ناوبر خوش آمدی</div><h1>قطب‌نمای زندگی و کار تو</h1><p>ناوبر برنامه استراتژیک شخصی توست که زنده می‌ماند. یک بار با هم آن را می‌سازیم و بعد هر روز همراهت است تا وسط شلوغی کارها، مسیر را گم نکنی.</p>'},
+ function(){return IART.trio+'<div class="kick">سه روش، یک مسیر</div><h1>با علم می‌بینی، با خیال می‌خواهی، با تعهد می‌رسی</h1><div class="trio"><div style="border-color:rgba(76,192,182,.5)"><b style="color:#4cc0b6">علم</b><span>واقعیت امروز را با شواهد می‌شناسی؛ جدا از آرزو و ترس.</span></div><div style="border-color:rgba(166,140,240,.5)"><b style="color:#a68cf0">خیال</b><span>آینده را بی‌محدودیت تصور می‌کنی و در یک جمله، ستاره قطبی‌ات را می‌سازی.</span></div><div style="border-color:rgba(238,122,76,.5)"><b style="color:#ee7a4c">تعهد</b><span>ایستگاه‌ها و سنگ‌های سر راه را می‌بینی و راه عبور را از قبل می‌سازی.</span></div></div><p>و میان این سه، <b style="color:#f3c35a">قطب‌نمای ارزش‌ها</b>: جهتی که هر انتخاب، فرصت و فعالیت را با آن می‌سنجی.</p>'},
+ function(){return '<div class="kick">چطور کار می‌کند</div><h1>یک بار ساختن، هر روز یک دقیقه</h1><div class="steps4"><div><i>۱</i><div><b>شروع: حدود ۳۵ دقیقه</b><span>پرسش‌به‌پرسش، با تایپ یا با صدا. هر جا بایستی، از همان‌جا ادامه می‌دهی.</span></div></div><div><i>۲</i><div><b>هر روز: یک دقیقه</b><span>کارهای مهم، عادت‌ها، ساعت کاری و حال روزت را با چند ضربه ثبت می‌کنی.</span></div></div><div><i>۳</i><div><b>هر هفته: بازبینی کوتاه</b><span>چهار پرسش، روز جمعه.</span></div></div><div><i>۴</i><div><b>هر ماه: اندازه‌گیری دوباره</b><span>چرخ زندگی را دوباره می‌سنجی و فرضیه‌ها را تأیید یا رد می‌کنی.</span></div></div></div>'},
+ function(){return IART.phone+'<div class="kick">پنج صفحه، نه بیشتر</div><h1>هر چیز سر جای خودش</h1><div class="steps4"><div><i>☀</i><div><b>امروز</b><span>ثبت روزانه در چهار کارت.</span></div></div><div><i>◎</i><div><b>شرایط موجود</b><span>داشبورد علمی: چرخ زندگی، واقعیت زمان، فرضیه‌ها.</span></div></div><div><i>✦</i><div><b>قطب‌نما</b><span>ارزش‌هایت به ترتیب اهمیت، و سنجش هم‌راستایی هر تصمیم با آن‌ها.</span></div></div><div><i>☁</i><div><b>آینده</b><span>ستاره قطبی و تابلوی آرزوها با عکس‌های خودت.</span></div></div><div><i>⛰</i><div><b>مسیر</b><span>نقشه کوه، ایستگاه‌ها، سنگ‌ها و قوانین.</span></div></div></div>'},
+ function(){return IART.lock+'<div class="kick">فقط برای تو</div><h1>پاسخ‌هایت خصوصی‌اند</h1><p>'+(mode==='db'?'برنامه و گزارش‌های روزانه‌ات در فضای شخصی خودت ذخیره می‌شوند و دیگرانی که این صفحه را باز می‌کنند، از جمله سازنده آن، آن‌ها را نمی‌بینند.':'برنامه و گزارش‌های روزانه‌ات فقط در همین مرورگر، روی همین دستگاه، ذخیره می‌شوند و به هیچ سروری فرستاده نمی‌شوند؛ حتی سازنده این صفحه آن‌ها را نمی‌بیند. از صفحه «مسیر» فایل پشتیبان بگیر تا اگر مرورگر پاک شد یا دستگاه را عوض کردی، چیزی از دست نرود.')+' صادق باش؛ این برنامه فقط به اندازه صداقتت کار می‌کند.</p>'}
+];
+function introHTML(){var last=introI===INTRO.length-1;
+  return '<div class="intro" role="dialog" aria-modal="true" aria-label="معرفی ناوبر"><div class="intro-top"><span class="small" style="color:var(--star);font-weight:700">ناوبر</span><button class="btn sm ghost" data-a="introSkip">'+(introOpen?'بستن':'رد شدن')+'</button></div><div class="intro-body" id="introBody"><div class="slide">'+INTRO[introI]()+'</div></div><div class="intro-foot"><div class="idots">'+INTRO.map(function(_,i){return '<i class="'+(i===introI?'on':'')+'"></i>'}).join('')+'</div>'+(introI>0?'<button class="btn ghost" data-a="introPrev">قبلی</button>':'')+'<button class="btn pri" data-a="introNext">'+(last?(introOpen?'فهمیدم':'شروع کنیم'):'بعدی')+'</button></div></div>'}
+function showIntro(){return (!P.done&&P.step===0&&!P.introSeen&&editStep==null)||introOpen}
+var tx0=null;
+document.addEventListener('touchstart',function(e){if($('.intro'))tx0=e.touches[0].clientX},{passive:true});
+document.addEventListener('touchend',function(e){if(tx0==null||!$('.intro'))return;var dx=e.changedTouches[0].clientX-tx0;tx0=null;if(Math.abs(dx)<50)return;if(dx>0)introGo(1);else introGo(-1)},{passive:true});
+function introGo(d){var n=introI+d;if(n<0)return;if(n>=INTRO.length){introDone();return}introI=n;render()}
+function introDone(){introI=0;if(introOpen){introOpen=false}else{P.introSeen=true;savePlan()}render();setTimeout(focusFirst,60)}
+
+/* ================= WIZARD ================= */
+var STEPS=[
+ {id:'welcome',act:'intro'},{id:'name',act:'intro'},{id:'horizon',act:'intro'},
+ {id:'sciIntro',act:'sci'},{id:'biz',act:'sci'},{id:'wheelNow',act:'sci'},{id:'facts',act:'sci'},{id:'bacon',act:'sci'},{id:'resources',act:'sci'},
+ {id:'valIntro',act:'val'},{id:'valPeak',act:'val'},{id:'valSignals',act:'val'},{id:'valEulogy',act:'val'},{id:'valSort',act:'val'},{id:'valNarrow',act:'val'},{id:'valDuel',act:'val'},{id:'valDefine',act:'val'},{id:'valLive',act:'val'},{id:'valCompass',act:'val'},
+ {id:'imagIntro',act:'imag'},{id:'day',act:'imag'},{id:'identity',act:'imag'},{id:'builds',act:'imag'},{id:'haves',act:'imag'},{id:'exps',act:'imag'},{id:'wheelFuture',act:'imag'},{id:'northStar',act:'imag'},
+ {id:'comIntro',act:'com'},{id:'stones',act:'com'},{id:'ways',act:'com'},{id:'stations',act:'com'},{id:'habits',act:'com'},{id:'habitTargets',act:'com'},{id:'laws',act:'com'},{id:'notDo',act:'com'},{id:'pledge',act:'com'},
+ {id:'finale',act:'final'}
+];
+function stepIdx(id){return STEPS.findIndex(function(s){return s.id===id})}
+// step ids before the values act existed (plan v1), used to move saved progress to the new order
+var OLD_IDS=['welcome','name','horizon','sciIntro','biz','wheelNow','facts','bacon','resources','imagIntro','day','identity','builds','haves','exps','wheelFuture','northStar','comIntro','stones','ways','stations','habits','habitTargets','laws','notDo','pledge','finale'];
+var ACTS=[['sci','۱ · شرایط موجود'],['val','۲ · ارزش‌ها'],['imag','۳ · آینده مطلوب'],['com','۴ · مسیر و تعهد']];
+var ACTC={sci:'#4cc0b6',val:'#f3c35a',imag:'#a68cf0',com:'#ee7a4c'};
+var baconI=0;
+
+function wizard(){
+  var i=editStep!=null?editStep:P.step,st=STEPS[i],act=st.act;
+  if(act!=='imag'&&AU.on)musicStop();
+  var top='<div class="wz-top"><div class="acts">'+ACTS.map(function(a){var ss=STEPS.filter(function(s){return s.act===a[0]}),k=ss.findIndex(function(s){return s.id===st.id}),done=STEPS.indexOf(ss[0])<i?(k>=0?k/ss.length:1):0;if(STEPS.indexOf(ss[ss.length-1])<i)done=1;return '<div class="act'+(a[0]===act?' on':'')+'" style="'+(a[0]!==act?'color:'+ACTC[a[0]]:'')+'"><span>'+a[1]+'</span><div class="bar"><i style="width:'+Math.round(done*100)+'%"></i></div></div>'}).join('')+'</div>'+
+   (act==='imag'?'<div class="music"><button id="mus" data-a="music">'+(AU.on?'❚❚ موسیقی':'▶ موسیقی')+'</button><label class="hint" style="cursor:pointer;position:relative">اجرای خودت<input type="file" accept="audio/*" data-a="audioFile" style="position:absolute;inset:0;opacity:0;cursor:pointer" aria-label="انتخاب فایل صوتی"></label></div>':'')+
+   (editStep!=null?'<button class="btn sm ghost" data-a="editDone">بازگشت</button>':(P.step>0&&act!=='final'?'<button class="btn sm ghost" data-a="pause">ادامه در وقت دیگر</button>':''))+'</div>';
+  var deco=act==='imag'?clouds():act==='com'?ridge():act==='val'?rose():(act==='final'||act==='intro')?sky():'';
+  return '<div class="wz w-'+act+'">'+deco+top+'<div class="wz-main"><div class="q" id="q">'+Q[st.id]()+'</div></div></div>';
+}
+function foot(nextLabel,opts){opts=opts||{};var i=editStep!=null?editStep:P.step;
+  if(editStep!=null&&runAct){var nx=STEPS[editStep+1],last=!nx||nx.act!==runAct;return '<div class="wz-foot"><button class="btn pri" data-a="runNext">'+(last?'پایان و بازگشت':(nextLabel||'ادامه'))+'</button>'+backBtn()+'</div>'}
+  return '<div class="wz-foot">'+(editStep!=null?'<button class="btn pri" data-a="editDone">ذخیره و بازگشت</button>':'<button class="btn pri" data-a="next">'+(nextLabel||'ادامه')+'</button>'+(i>0?'<button class="btn ghost" data-a="back">قبلی</button>':''))+(opts.skip&&editStep==null?'<span class="spacer"></span><button class="btn ghost" data-a="next">فعلاً رد شو</button>':'')+'</div>'}
+function listUI(key,arr,ph){return '<div class="list">'+arr.map(function(x,i){return '<div class="li"><p>'+esc(typeof x==='string'?x:x.text)+'</p><button class="pen" data-a="ldel" data-k="'+key+'" data-i="'+i+'" aria-label="حذف">✕</button></div>'}).join('')+'</div><div class="addrow"><input type="text" id="add_'+key+'" placeholder="'+esc(ph)+'" data-enter="ladd" data-k="'+key+'"><button class="btn" data-a="ladd" data-k="'+key+'">افزودن</button></div>'}
+function getList(key){var m={facts:P.sci.facts,haves:P.imag.haves,notDo:P.com.notDo,ownLaws:P.com.ownLaws,peaks:P.val.peaks};return m[key]}
+function backBtn(){
+  if(editStep!=null){if(runAct){var p=STEPS[editStep-1];return p&&p.act===runAct?'<button class="btn ghost" data-a="runBack">قبلی</button>':'<button class="btn ghost" data-a="editDone">بستن</button>'}return '<button class="btn ghost" data-a="editDone">بازگشت</button>'}
+  return P.step>0?'<button class="btn ghost" data-a="back">قبلی</button>':''}
+function curStep(){return STEPS[editStep!=null?editStep:P.step]}
+function rose(){return '<svg class="rose" viewBox="-100 -100 200 200" aria-hidden="true"><g fill="none" stroke="currentColor"><circle r="92" stroke-width=".6"/><circle r="70" stroke-width=".4"/><circle r="30" stroke-width=".4"/></g><path d="M0,-96 L8,-8 L96,0 L8,8 L0,96 L-8,8 L-96,0 L-8,-8Z" fill="currentColor" fill-opacity=".6"/><path d="M0,-60 L5,-5 L60,0 L5,5 L0,60 L-5,5 L-60,0 L-5,-5Z" fill="currentColor" fill-opacity=".4" transform="rotate(45)"/></svg>'}
+
+/* ---------- values helpers ---------- */
+function vInfo(k){for(var i=0;i<VALS.length;i++)if(VALS[i][0]===k)return {k:k,n:VALS[i][1],d:VALS[i][2]};var c=(P.val.custom||[]).find(function(x){return x.k===k});return c?{k:k,n:c.n,d:c.d||'ارزشی که خودت اضافه کردی'}:{k:k,n:k,d:''}}
+function allVals(){return VALS.map(function(x){return x[0]}).concat(P.val.custom.map(function(c){return c.k}))}
+function pkey(a,b){return [a,b].sort().join('|')}
+function vPairs(){var t=P.val.top,all=[],out=[],last=null;for(var i=0;i<t.length;i++)for(var j=i+1;j<t.length;j++)all.push([t[i],t[j]]);
+  while(all.length){var x=all.findIndex(function(p){return !last||(p.indexOf(last[0])<0&&p.indexOf(last[1])<0)});if(x<0)x=0;last=all.splice(x,1)[0];out.push(last)}return out}
+function duelsDone(){var V=P.val;return vPairs().every(function(p){return V.duels[pkey(p[0],p[1])]})}
+function rankFromDuels(){var V=P.val,w={};V.top.forEach(function(k){w[k]=0});
+  vPairs().forEach(function(p){var win=V.duels[pkey(p[0],p[1])];if(win&&w[win]!=null)w[win]++});
+  V.rank=V.top.slice().sort(function(a,b){if(w[b]!==w[a])return w[b]-w[a];var h=V.duels[pkey(a,b)];if(h===a)return -1;if(h===b)return 1;return V.top.indexOf(a)-V.top.indexOf(b)})}
+function syncRank(){var V=P.val;
+  Object.keys(V.duels).forEach(function(pk){var ks=pk.split('|');if(V.top.indexOf(ks[0])<0||V.top.indexOf(ks[1])<0)delete V.duels[pk]});
+  V.duelLog=V.duelLog.filter(function(pk){return V.duels[pk]});
+  V.rank=V.rank.filter(function(k){return V.top.indexOf(k)>=0}).concat(V.top.filter(function(k){return V.rank.indexOf(k)<0}));
+  if(V.top.length>1&&duelsDone())rankFromDuels()}
+function vLow(){var V=P.val;if(!V.rank.length)return null;return V.rank.reduce(function(a,b){return (V.live[b]||5)<(V.live[a]||5)?b:a})}
+function snapshotLive(){var V=P.val,v={};V.rank.forEach(function(k){v[k]=V.live[k]=V.live[k]||5});var H=V.liveHist,t=today();if(H.length&&H[H.length-1].date===t)H[H.length-1].vals=v;else H.push({date:t,vals:v})}
+function compassSVG(keys){
+  var n=keys.length,cx=180,cy=150,R=86,h='<svg class="compass" viewBox="0 0 360 300" role="img" aria-label="قطب‌نمای ارزش‌ها: '+esc(keys.map(function(k){return vInfo(k).n}).join('، '))+'">';
+  h+='<circle cx="'+cx+'" cy="'+cy+'" r="'+(R+6)+'" fill="none" stroke="currentColor" stroke-opacity=".2"/><circle cx="'+cx+'" cy="'+cy+'" r="'+(R*.55)+'" fill="none" stroke="currentColor" stroke-opacity=".1"/>';
+  for(var t=0;t<36;t++){var a=t*Math.PI/18,r1=R+6,r2=R+(t%9===0?-4:1);h+='<line x1="'+(cx+Math.cos(a)*r1).toFixed(1)+'" y1="'+(cy+Math.sin(a)*r1).toFixed(1)+'" x2="'+(cx+Math.cos(a)*r2).toFixed(1)+'" y2="'+(cy+Math.sin(a)*r2).toFixed(1)+'" stroke="currentColor" stroke-opacity=".3"/>'}
+  keys.forEach(function(k,i){var a=-Math.PI/2+i*2*Math.PI/Math.max(1,n),x=cx+Math.cos(a)*R,y=cy+Math.sin(a)*R,px=Math.cos(a+Math.PI/2)*7,py=Math.sin(a+Math.PI/2)*7;
+    if(i===0)h+='<polygon points="'+x.toFixed(1)+','+y.toFixed(1)+' '+(cx+px).toFixed(1)+','+(cy+py).toFixed(1)+' '+(cx-px).toFixed(1)+','+(cy-py).toFixed(1)+'" fill="#f3c35a"/>';
+    else h+='<line x1="'+cx+'" y1="'+cy+'" x2="'+x.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="currentColor" stroke-opacity=".35" stroke-width="1.5"/><circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="4" fill="currentColor" fill-opacity=".6"/>';
+    var lx=cx+Math.cos(a)*(R+30),ly=cy+Math.sin(a)*(R+26)+5;
+    h+='<text x="'+lx.toFixed(1)+'" y="'+ly.toFixed(1)+'" text-anchor="middle" font-size="'+(i?13:16)+'" font-weight="'+(i?500:900)+'" fill="'+(i?'currentColor':'#f3c35a')+'">'+esc(vInfo(k).n)+'</text>'});
+  return h+'<circle cx="'+cx+'" cy="'+cy+'" r="6" fill="#f3c35a"/></svg>'}
+function valCtx(){var V=P.val;return 'لحظه‌های اوج: '+V.peaks.join(' | ')+'\nآنچه در آن لحظه‌ها محترم بود: '+V.peakWhy+'\nغبطه: '+V.envy+'\nخشم: '+V.anger+'\nاگر «کافی نیستم» نادرست بود: '+V.enough+'\nجشن ۸۰ سالگی: '+V.eulogy}
+function clouds(){var h='<div class="clouds" aria-hidden="true">';var seed=3;function r(){seed=(seed*9301+49297)%233280;return seed/233280}
+  for(var i=0;i<9;i++){var w=160+r()*260,top=r()*85,dur=60+r()*80,del=-r()*dur;h+='<div class="cloud" style="width:'+w.toFixed(0)+'px;height:'+(w*.32).toFixed(0)+'px;top:'+top.toFixed(0)+'%;animation-duration:'+dur.toFixed(0)+'s;animation-delay:'+del.toFixed(0)+'s;opacity:'+(.45+r()*.4).toFixed(2)+'"></div>'}return h+'</div>'}
+function sky(){var h='<svg class="sky" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">',seed=11;function r(){seed=(seed*9301+49297)%233280;return seed/233280}
+  for(var i=0;i<90;i++)h+='<circle cx="'+(r()*1000).toFixed(0)+'" cy="'+(r()*700).toFixed(0)+'" r="'+(r()*1.4+.3).toFixed(2)+'" fill="#cfd8ee" opacity="'+(r()*.6+.15).toFixed(2)+'"/>';return h+'</svg>'}
+function ridge(){
+  var n=P.com.stones.length,st='';var pathD='M1000,250 C860,240 760,300 620,280 C480,260 420,170 300,150 C200,135 120,90 40,40';
+  for(var i=0;i<n;i++){var x=900-i*(760/Math.max(1,n));var y=250-(900-x)*0.22+10;st+='<g><path d="M'+(x-14)+','+(y+12)+' l7,-14 l11,-5 l9,8 l2,11 Z" fill="#4a3b4f" stroke="#ee7a4c" stroke-opacity=".5"/></g>'}
+  return '<svg class="ridge" viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true"><path d="M0,300 L0,120 L120,70 L220,140 L330,90 L470,170 L600,120 L760,200 L880,150 L1000,190 L1000,300Z" fill="#20131f"/><path d="'+pathD+'" fill="none" stroke="#ee7a4c" stroke-opacity=".55" stroke-width="3" stroke-dasharray="3 9" stroke-linecap="round"/>'+st+'<path d="M40 22 L43 36 L56 40 L43 44 L40 58 L37 44 L24 40 L37 36Z" fill="#f3c35a"/></svg>';
+}
+
+var Q={
+ welcome:function(){return '<div class="kick" style="color:var(--star)">ناوبر</div><h1>بیا برنامه چند سال آینده زندگی‌ات را با هم بسازیم.</h1><p class="help">چهار سفر کوتاه: اول واقعیت امروز را مثل یک دانشمند می‌بینیم، بعد قطب‌نمای ارزش‌هایت را پیدا می‌کنیم، سپس آینده را آزادانه تصور می‌کنیم، و در آخر راه رسیدن و سنگ‌های سر راه را مشخص می‌کنیم. هر قدم یک پرسش است. حدود ۳۵ دقیقه وقت می‌گیرد و هر جا بایستی، از همان‌جا ادامه می‌دهی.</p><p class="help" id="micHint" hidden>کنار هر جای نوشتن یک میکروفون هست: می‌توانی به‌جای تایپ، حرف بزنی.</p>'+foot('شروع کنیم')},
+ name:function(){return '<div class="kick" style="color:var(--star)">آشنایی</div><h1>اسمت چیست؟</h1><input type="text" id="f_name" value="'+esc(P.name)+'" placeholder="نام" data-enter="next" autocomplete="given-name">'+foot()},
+ horizon:function(){return '<div class="kick" style="color:var(--star)">افق</div><h1>این برنامه تا پایان چه سالی است؟</h1><p class="help">چهار سال افق خوبی است: آن‌قدر دور که بزرگ فکر کنی و آن‌قدر نزدیک که امروز را تغییر دهد.</p><div class="chips">'+[2027,2028,2029,2030,2031,2032].map(function(y){return '<button class="chip'+(P.horizon===y?' on':'')+'" data-a="horizon" data-v="'+y+'">'+fa(y)+'</button>'}).join('')+'</div>'+foot()},
+ sciIntro:function(){return '<div class="kick">سفر اول · روش علمی</div><h1>اول، واقعیت را همان‌طور که هست ببینیم.</h1><p class="help">فرانسیس بیکن می‌گفت شناخت با مشاهده شروع می‌شود، نه با آرزو. در این بخش فقط ثبت می‌کنیم: بدون قضاوت، بدون خوش‌بینی و بدون بدبینی.</p>'+foot('شروع مشاهده')},
+ biz:function(){var B=P.sci.biz;return '<div class="kick">مشاهده ۱ از ۵</div><h1>امروز روی چه کسب‌وکارها و نقش‌هایی کار می‌کنی؟</h1><p class="help">برای هرکدام بنویس هفته‌ای حدوداً چند ساعت وقت می‌گیرد. همین فهرست بعداً در گزارش روزانه‌ات می‌آید.</p><div class="list">'+
+   B.map(function(b,i){return '<div class="bizrow"><input type="text" value="'+esc(b.name)+'" data-a="bizName" data-i="'+i+'" aria-label="نام"><input type="number" min="0" max="100" value="'+(b.hours||'')+'" placeholder="ساعت در هفته" data-a="bizHours" data-i="'+i+'" aria-label="ساعت در هفته"><button class="pen" data-a="bizDel" data-i="'+i+'" aria-label="حذف">✕</button></div>'}).join('')+
+   '</div><div class="addrow"><input type="text" id="add_biz" placeholder="مثلاً: شرکت اصلی، پروژه تازه، کلینیک" data-enter="bizAdd"><button class="btn" data-a="bizAdd">افزودن</button></div>'+
+   (B.length?'<div class="hint">جمع: '+fa(B.reduce(function(a,b){return a+(+b.hours||0)},0))+' ساعت در هفته</div>':'')+foot()},
+ wheelNow:function(){return wheelQ('مشاهده ۲ از ۵','امروز به هر حوزه زندگی‌ات از ۱ تا ۱۰ چه نمره‌ای می‌دهی؟','صادقانه، نه آرزومندانه. این خط پایه توست.','wheelNow')},
+ facts:function(){return '<div class="kick">مشاهده ۳ از ۵</div><h1>مهم‌ترین چیزهایی که درباره وضعیت امروزت می‌دانی چیست؟</h1><p class="help">هر جمله در یک خط: درباره کار، پول، سلامت، تیم، بازار. حداقل پنج جمله. در قدم بعد آن‌ها را می‌سنجیم.</p>'+listUI('facts',P.sci.facts,'مثلاً: «شرکت ۱۰۰ مشتری دارد» یا «تیم بدون من تصمیم نمی‌گیرد»')+foot()},
+ bacon:function(){var F=P.sci.facts;if(!F.length)return '<div class="kick">مشاهده ۴ از ۵</div><h1>هنوز جمله‌ای ننوشته‌ای.</h1><p class="help">به قدم قبل برگرد و چند جمله درباره امروز بنویس.</p>'+foot();
+   var i=F.findIndex(function(f){return !f.type});if(baconI!=null&&baconI<F.length&&F[baconI]&&!F[baconI].type)i=baconI;
+   if(i<0){var c={};F.forEach(function(f){c[f.type]=(c[f.type]||0)+1});
+     return '<div class="kick">مشاهده ۴ از ۵ · نتیجه آزمون</div><h1>از '+fa(F.length)+' جمله‌ات، '+fa(c.fact||0)+' جمله واقعیت است.</h1><p class="help">'+(c.hyp?fa(c.hyp)+' فرضیه داری؛ این‌ها را باید در مسیر آزمود، نه باور کرد. ':'')+(c.feel?fa(c.feel)+' احساس ثبت کردی؛ احساس اطلاعات است، نه معیار تصمیم.':'')+'</p><div class="list">'+F.map(function(f,j){var T=FTYPES[f.type];return '<div class="li"><span class="tag" style="color:'+T.c+'">'+T.n+'</span><p>'+esc(f.text)+'</p><button class="pen" data-a="reBacon" data-i="'+j+'">تغییر</button></div>'}).join('')+'</div>'+foot()}
+   return '<div class="kick">مشاهده ۴ از ۵ · آزمون بیکن</div><h1>این جمله واقعاً کدام است؟</h1><div class="bacon"><div class="dots">'+F.map(function(f,j){return '<i class="'+(f.type?'done':'')+'"></i>'}).join('')+'</div><div class="card">'+esc(F[i].text)+'</div><div class="opts">'+Object.keys(FTYPES).map(function(k){var T=FTYPES[k];return '<button style="--c:'+T.c+'" data-a="bacon" data-i="'+i+'" data-v="'+k+'"><b style="color:'+T.c+'">'+T.n+'</b><span>'+T.d+'</span></button>'}).join('')+'</div><p class="hint">مراقب بت‌های ذهن باش: پیش‌داوری، حرف دیگران و عادت‌های فکری.</p></div>'+(editStep!=null?foot():'<div class="wz-foot"><button class="btn ghost" data-a="back">قبلی</button></div>')},
+ resources:function(){return '<div class="kick">مشاهده ۵ از ۵</div><h1>بزرگ‌ترین دارایی و بزرگ‌ترین محدودیت امروزت چیست؟</h1><label class="hint" for="f_str">دارایی یا مزیت</label><input type="text" id="f_str" value="'+esc(P.sci.strength)+'" placeholder="مثلاً: شناخت عمیق صنعت و شبکه ارتباطی"><label class="hint" for="f_lim">محدودیت</label><input type="text" id="f_lim" value="'+esc(P.sci.limit)+'" placeholder="مثلاً: زمانم در کارهای روزمره گیر است">'+foot('پایان سفر اول')},
+ /* ---- values act: reflect → sort → narrow → duel → define → reality → compass ---- */
+ valIntro:function(){return '<div class="kick">سفر دوم · قطب‌نمای ارزش‌ها</div><h1>پیش از «به کجا»، بپرسیم «به کدام سمت».</h1><p class="help">هدف مقصدی است که به آن می‌رسی و تمام می‌شود. ارزش جهتی است که همیشه می‌توانی به سمتش قدم برداری؛ مثل «غرب». به غرب هرگز «نمی‌رسی»، اما هر روز می‌توانی به سمتش بروی. پس در ارزش نمی‌شود «شکست خورد»؛ فقط می‌شود دوباره به سمتش چرخید.</p><p class="help">ارزش‌ها ثابت‌کردنی نیستند، انتخاب‌کردنی‌اند. اول چند خاطره و نشانه را همان‌طور که تجربه‌شان کردی مرور می‌کنیم، بعد کارت‌ها را می‌چینیم و در آخر «یکی» را پیدا می‌کنیم. حدود ۱۵ دقیقه.</p>'+foot('شروع کنیم')},
+ valPeak:function(){var V=P.val;return '<div class="kick">قطب‌نما ۱ از ۸ · لحظه‌های اوج</div><h1>کی بیشتر از همیشه «خودت» بودی؟</h1><p class="help">دو یا سه لحظه بنویس که در آن زنده، درست و کامل بودی. لازم نیست بزرگ یا موفق باشد. فقط توصیفش کن، بدون قضاوت: کجا بودی، با چه کسی، بدنت چه حسی داشت.</p>'+listUI('peaks',V.peaks,'مثلاً: شبی که با تیم کوچکمان اولین مشتری را راضی کردیم')+'<label class="hint" for="f_pw">در این لحظه‌ها چه چیزی محترم شمرده می‌شد؟ چه چیز مشترکی دارند؟</label><textarea id="f_pw" style="min-height:90px" placeholder="مثلاً: آزادی عمل، ساختن با دیگران، دیده شدن تلاشم">'+esc(V.peakWhy)+'</textarea>'+foot()},
+ valSignals:function(){var V=P.val;return '<div class="kick">قطب‌نما ۲ از ۸ · نشانه‌ها</div><h1>احساس‌هایت به ارزش‌هایت اشاره می‌کنند.</h1><p class="help">غبطه معمولاً ارزشی را نشان می‌دهد که می‌خواهی و هنوز زندگی‌اش نمی‌کنی. خشم معمولاً جایی می‌آید که ارزشی زیر پا گذاشته می‌شود. قضاوت نکن؛ فقط ببین.</p><label class="hint" for="f_envy">به چه کسی یا چه زندگی‌ای غبطه می‌خوری؟ دقیقاً به کدام بخشش؟</label><input type="text" id="f_envy" value="'+esc(V.envy)+'" placeholder="مثلاً: دوستی که هر سال سه ماه سفر می‌کند؛ به آزادی‌اش"><label class="hint" for="f_anger">چه چیزی بیش از همه خشمگین یا آزرده‌ات می‌کند؟</label><input type="text" id="f_anger" value="'+esc(V.anger)+'" placeholder="مثلاً: وقتی کسی قولش را زیر پا می‌گذارد"><label class="hint" for="f_enough">اگر باور «کافی نیستم» از فردا کاملاً نادرست بود، چه کاری را متفاوت انجام می‌دادی؟</label><input type="text" id="f_enough" value="'+esc(V.enough)+'" placeholder="مثلاً: ایده‌ام را بی‌ترس با سرمایه‌گذار در میان می‌گذاشتم">'+foot()},
+ valEulogy:function(){return '<div class="kick">قطب‌نما ۳ از ۸ · جشن ۸۰ سالگی</div><h1>در جشن ۸۰ سالگی‌ات، دوست داری درباره‌ات چه بگویند؟</h1><p class="help">سه نفر صحبت می‌کنند: یک نزدیک، یک همکار و کسی که به او کمک کرده‌ای. نه از دستاوردهایت؛ از اینکه چه جور آدمی بودی و با دیگران و با زندگی چطور رفتار کردی.</p><textarea id="f_eul" placeholder="او کسی بود که …">'+esc(P.val.eulogy)+'</textarea>'+foot()},
+ valSort:function(){var V=P.val,A=allVals(),rated=A.filter(function(k){return V.sort[k]!=null}),next=A.find(function(k){return V.sort[k]==null});
+   if(next&&!vsReview){var vi=vInfo(next);
+     return '<div class="kick">قطب‌نما ۴ از ۸ · چیدن کارت‌ها</div><h1>این ارزش برای زندگی تو چقدر مهم است؟</h1><div class="bacon"><div class="vprog"><div class="bar"><i style="width:'+(rated.length/A.length*100)+'%;background:var(--star)"></i></div><span class="hint num">'+fa(rated.length)+' از '+fa(A.length)+'</span></div><div class="card"><div>'+esc(vi.n)+'</div><div class="vdesc">'+esc(vi.d)+'</div></div><div class="opts" style="grid-template-columns:repeat(3,1fr)">'+VSORT.map(function(o,j){return '<button style="--c:'+o[3]+'" data-a="vsRate" data-k="'+next+'" data-v="'+o[0]+'"><b style="color:'+o[3]+'">'+o[1]+'</b><span>'+o[2]+'</span></button>'}).join('')+'</div><p class="hint">به آنچه «باید» مهم باشد فکر نکن؛ به آنچه واقعاً برایت مهم است. کلیدهای ۱، ۲ و ۳ هم کار می‌کنند.</p></div><div class="wz-foot">'+backBtn()+(rated.length?'<button class="btn ghost" data-a="vsUndo">کارت قبلی</button>':'')+(rated.length>=12?'<span class="spacer"></span><button class="btn ghost" data-a="vsDone">بقیه را رد کن</button>':'')+'</div>'}
+   var g=function(v){return A.filter(function(k){return V.sort[k]===v})},c2=g(2),left=A.length-rated.length;
+   var pile=function(v,label,color,open){var ks=g(v);return '<div class="blk"><div class="bt" style="color:'+color+'">'+label+' · '+fa(ks.length)+'</div><div class="chips">'+ks.map(function(k){return '<button class="chip'+(v===2?' on':'')+'" data-a="vsCycle" data-k="'+k+'">'+esc(vInfo(k).n)+'</button>'}).join('')+'</div></div>'};
+   return '<div class="kick">قطب‌نما ۴ از ۸ · نتیجه چیدن</div><h1>'+fa(c2.length)+' ارزش «خیلی مهم» داری.</h1><p class="help">برای جابه‌جا کردن هر ارزش بین دسته‌ها، رویش بزن. ارزشی را که در فهرست نیست، خودت اضافه کن.</p>'+pile(2,'خیلی مهم','#f3c35a')+pile(1,'مهم','#7fa3e8')+'<details><summary class="hint">کم‌اهمیت · '+fa(g(0).length)+'</summary><div class="chips" style="margin-top:8px">'+g(0).map(function(k){return '<button class="chip" data-a="vsCycle" data-k="'+k+'">'+esc(vInfo(k).n)+'</button>'}).join('')+'</div></details>'+
+    '<div class="addrow"><input type="text" id="add_val" placeholder="ارزش دیگری که برایت مهم است" data-enter="vsAdd"><button class="btn" data-a="vsAdd">افزودن</button></div><div class="row"><button class="btn sm" data-a="aiVals" id="aiVb" hidden>از پاسخ‌هایم چه ارزش‌هایی پیداست؟</button>'+(left?'<button class="btn sm ghost" data-a="vsResume">ادامه چیدن ('+fa(left)+' کارت مانده)</button>':'')+'</div><div id="aiVo"></div>'+foot()},
+ valNarrow:function(){var V=P.val,A=allVals(),c2=A.filter(function(k){return V.sort[k]===2}),c1=A.filter(function(k){return V.sort[k]===1}),extra=V.top.filter(function(k){return c2.indexOf(k)<0&&c1.indexOf(k)<0});
+   var chip=function(k){return '<button class="chip'+(V.top.indexOf(k)>=0?' on':'')+'" data-a="vtop" data-k="'+k+'">'+esc(vInfo(k).n)+'</button>'};
+   return '<div class="kick">قطب‌نما ۵ از ۸ · پنج ارزش</div><h1>اگر فقط پنج ارزش را می‌توانستی با خودت به سال‌های آینده ببری، کدام‌ها بودند؟</h1><p class="help">آن‌هایی را انتخاب کن که واقعاً مال خودت‌اند، نه «باید»هایی که از خانواده، جامعه یا ترس گرفته‌ای. محک ساده: اگر هیچ‌کس نمی‌فهمید این ارزش را داری، باز هم برایت مهم بود؟</p>'+
+    (c2.length||extra.length?'<div class="chips">'+extra.concat(c2).map(chip).join('')+'</div>':'<p class="help">هنوز ارزش «خیلی مهم» نداری. از دسته «مهم» انتخاب کن یا به قدم قبل برگرد.</p>')+
+    (c1.length?'<details'+(c2.length<5?' open':'')+'><summary class="hint">از دسته «مهم» هم ببین ('+fa(c1.length)+')</summary><div class="chips" style="margin-top:8px">'+c1.map(chip).join('')+'</div></details>':'')+
+    '<div class="hint num">'+fa(V.top.length)+' از ۵</div>'+foot()},
+ valDuel:function(){var V=P.val,t=V.top;
+   if(t.length<2){V.rank=t.slice();return '<div class="kick">قطب‌نما ۶ از ۸</div><h1>برای مقایسه دست‌کم دو ارزش لازم است.</h1><p class="help">به قدم قبل برگرد و ارزش‌هایت را انتخاب کن.</p>'+foot()}
+   var ps=vPairs(),i=ps.findIndex(function(p){return !V.duels[pkey(p[0],p[1])]}),done=ps.length-ps.filter(function(p){return !V.duels[pkey(p[0],p[1])]}).length;
+   if(i<0){if(!V.rank.length||V.rank.length!==t.length)rankFromDuels();var r=V.rank,one=vInfo(r[0]);
+     return '<div class="kick">قطب‌نما ۶ از ۸ · نتیجه</div><h1>ارزش شماره یک تو: <span style="color:var(--star)">'+esc(one.n)+'</span></h1><p class="help">این همان «یکی» است: ارزشی که وقت تعارض، برنده می‌شود. اگر ترتیب با حس درونی‌ات جور نیست، با پیکان‌ها جابه‌جا کن؛ حس تو معیار نهایی است، نه شمارش.</p><div class="list">'+
+      r.map(function(k,j){var vi=vInfo(k);return '<div class="li"><b class="num" style="width:24px;color:'+(j?'inherit':'var(--star)')+'">'+fa(j+1)+'</b><p><b>'+esc(vi.n)+'</b><br><span class="hint">'+esc(vi.d)+'</span></p><button class="pen" data-a="vrUp" data-i="'+j+'" aria-label="بالاتر"'+(j?'':' disabled')+'>▲</button><button class="pen" data-a="vrDown" data-i="'+j+'" aria-label="پایین‌تر"'+(j===r.length-1?' disabled':'')+'>▼</button></div>'}).join('')+
+      '</div><div class="row"><button class="btn sm ghost" data-a="vdReset">دوباره مقایسه کن</button></div>'+foot()}
+   var p=ps[i],a=vInfo(p[0]),b=vInfo(p[1]);
+   return '<div class="kick">قطب‌نما ۶ از ۸ · مقایسه '+fa(done+1)+' از '+fa(ps.length)+'</div><h1>'+DQ[i%DQ.length]+'</h1><div class="duel"><button class="dcard" data-a="duel" data-w="'+a.k+'" data-l="'+b.k+'"><b>'+esc(a.n)+'</b><span>'+esc(a.d)+'</span></button><span class="vs-or">یا</span><button class="dcard" data-a="duel" data-w="'+b.k+'" data-l="'+a.k+'"><b>'+esc(b.n)+'</b><span>'+esc(b.d)+'</span></button></div><div class="dots">'+ps.map(function(q){return '<i class="'+(V.duels[pkey(q[0],q[1])]?'done':'')+'"></i>'}).join('')+'</div><p class="hint" style="text-align:center">زیاد فکر نکن؛ اولین پاسخ صادقانه معمولاً درست‌ترین است.</p><div class="wz-foot">'+backBtn()+(done?'<button class="btn ghost" data-a="vdUndo">مقایسه قبلی</button>':'')+'</div>'},
+ valDefine:function(){var V=P.val;if(!V.rank.length)return '<div class="kick">قطب‌نما ۷ از ۸</div><h1>هنوز ارزشی انتخاب نکرده‌ای.</h1>'+foot();
+   return '<div class="kick">قطب‌نما ۷ از ۸ · تعریف عملی</div><h1>هر ارزش، در زندگی تو یعنی چه؟</h1><p class="help">ارزش وقتی به کار می‌آید که دیده شود. برای هرکدام یک جمله با فعل بنویس («یعنی من…») و یک رفتار مشخص؛ چیزی که اگر کسی یک هفته تماشایت کند، ببیند.</p>'+
+    V.rank.map(function(k,j){var vi=vInfo(k),d=V.defs[k]||{};return '<div class="vbox"><b>'+fa(j+1)+' · '+esc(vi.n)+'</b><span class="hint">'+esc(vi.d)+'</span><input type="text" id="fdm'+j+'" value="'+esc(d.m||'')+'" placeholder="یعنی من …"><input type="text" id="fdb'+j+'" value="'+esc(d.b||'')+'" placeholder="در عمل: مثلاً «هر هفته …»"></div>'}).join('')+
+    '<div class="row"><button class="btn sm" data-a="aiDefs" id="aiVdb" hidden>پیشنهاد تعریف بگیر</button></div><div id="aiVdo"></div>'+foot()},
+ valLive:function(){var V=P.val;if(!V.rank.length)return '<div class="kick">قطب‌نما ۸ از ۸</div><h1>هنوز ارزشی انتخاب نکرده‌ای.</h1>'+foot();var lw=vLow();
+   return '<div class="kick">قطب‌نما ۸ از ۸ · واقعیت امروز</div><h1>در یک ماه گذشته، چقدر مطابق هرکدام زندگی کرده‌ای؟</h1><p class="help">از ۱ تا ۱۰، صادقانه. این نمره قضاوت درباره تو نیست؛ فقط نشان می‌دهد کجا فاصله هست. فاصله یعنی جای حرکت.</p><div style="display:grid;gap:4px">'+
+    V.rank.map(function(k){var v=V.live[k]||5;return '<div class="slider"><span>'+esc(vInfo(k).n)+'</span><input type="range" min="1" max="10" value="'+v+'" data-a="vlive" data-k="'+k+'" aria-label="'+esc(vInfo(k).n)+'"><b class="num" id="vl_'+k+'">'+fa(v)+'</b></div>'}).join('')+
+    '</div><label class="hint" for="f_vstep">یک قدم کوچک همین هفته، برای ارزشی که از آن دورتری: <b id="vlLow">'+esc(lw?vInfo(lw).n:'')+'</b></label><input type="text" id="f_vstep" value="'+esc(V.weekStep)+'" placeholder="مثلاً: پنجشنبه دو ساعت بدون گوشی با خانواده">'+foot()},
+ valCompass:function(){var V=P.val;if(!V.rank.length)return '<div class="kick">قطب‌نما</div><h1>قطب‌نمایت هنوز خالی است.</h1><p class="help">می‌توانی بعداً از صفحه «قطب‌نما» آن را بسازی.</p>'+foot('ادامه');
+   return compassSVG(V.rank)+'<div class="kick" style="text-align:center">قطب‌نمای تو</div><h1 style="text-align:center">«'+esc(vInfo(V.rank[0]).n)+'» ارزش شماره یک توست.</h1><p class="help" style="text-align:center;margin:0 auto">از این به بعد، در صفحه «قطب‌نما» هر فرصت، فعالیت یا تصمیم را با همین ارزش‌ها می‌سنجی. حالا با این قطب‌نما به آینده سفر می‌کنیم.</p>'+foot('پایان سفر دوم')},
+ imagIntro:function(){return '<div class="kick">سفر سوم · روش خیال</div><h1>حالا آزاد شو. سال '+fa(P.horizon)+' است.</h1><p class="help">در این بخش محدودیت‌های امروز را کنار بگذار. مقصد را با تخیل تعریف می‌کنیم؛ راه رسیدن را بعداً با عقل می‌سازیم. اگر دوست داری، موسیقی را روشن کن و چند نفس آرام بکش.</p><div class="wz-foot"><button class="btn pri" data-a="enterSky">ورود به آسمان خیال ♪</button><button class="btn ghost" data-a="next">بدون موسیقی</button></div>'},
+ day:function(){return '<div class="kick">تصویر ۱ از ۷</div><h1>یک روز معمولی از زندگی‌ات در '+fa(P.horizon)+' را تعریف کن.</h1><p class="help">کجا بیدار می‌شوی؟ صبح چه می‌کنی؟ با چه کسانی کار می‌کنی؟ عصر کجایی؟ با زمان حال بنویس، انگار همین حالا اتفاق می‌افتد.</p><textarea id="f_day" placeholder="صبح در …">'+esc(P.imag.day)+'</textarea>'+foot()},
+ identity:function(){return '<div class="kick">تصویر ۲ از ۷</div><h1>چه کسی شده‌ای؟</h1><p class="help">سه جمله که با «من کسی هستم که…» شروع می‌شود.</p>'+P.imag.identity.map(function(v,i){return '<input type="text" id="f_id'+i+'" value="'+esc(v)+'" placeholder="من کسی هستم که …">'}).join('')+foot()},
+ builds:function(){var B=P.sci.biz;return '<div class="kick">تصویر ۳ از ۷</div><h1>چه چیزی ساخته‌ای؟</h1><p class="help">هر کسب‌وکار امروزت در '+fa(P.horizon)+' به کجا رسیده؟ اگر چیز تازه‌ای ساخته‌ای، آن را هم اضافه کن.</p>'+
+   B.map(function(b){return '<label class="hint" for="fb_'+b.id+'">'+esc(b.name)+'</label><input type="text" id="fb_'+b.id+'" data-bid="'+b.id+'" value="'+esc(P.imag.builds[b.id]||'')+'" placeholder="مثلاً: '+fa(500)+' مشتری، سودده، بدون نیاز به حضور روزانه من">'}).join('')+
+   '<label class="hint" for="fb_new">کسب‌وکار یا ساخته تازه</label><input type="text" id="fb_new" data-bid="new" value="'+esc(P.imag.builds['new']||'')+'" placeholder="مثلاً: یک شرکت جهانی در حوزه …">'+foot()},
+ haves:function(){return '<div class="kick">تصویر ۴ از ۷</div><h1>چه چیزهایی داری؟</h1><p class="help">خانه، درآمد، دارایی، ابزار، مکان‌ها. هرکدام یک کارت در تابلوی آرزوهایت می‌شود و می‌توانی برایش عکس بگذاری.</p>'+listUI('haves',P.imag.haves,'مثلاً: ویلایی در طبیعت شمال، درآمد ماهانه … دلار')+foot()},
+ exps:function(){var E=P.imag.exps;var custom=E.filter(function(x){return EXPS.indexOf(x)<0});return '<div class="kick">تصویر ۵ از ۷</div><h1>چه تجربه‌هایی در زندگی‌ات جاری است؟</h1><p class="help">هر تعداد که می‌خواهی انتخاب کن یا بنویس.</p><div class="chips">'+EXPS.concat(custom).map(function(x){return '<button class="chip'+(E.indexOf(x)>=0?' on':'')+'" data-a="exp" data-v="'+esc(x)+'">'+esc(x)+'</button>'}).join('')+'</div><div class="addrow"><input type="text" id="add_exp" placeholder="تجربه دیگر" data-enter="expAdd"><button class="btn" data-a="expAdd">افزودن</button></div>'+foot()},
+ wheelFuture:function(){return wheelQ('تصویر ۶ از ۷','و در '+fa(P.horizon)+'، هر حوزه چند است؟','خط بنفش آینده است و سبز امروز. فاصله این دو، کاری است که در پیش داری.','wheelFuture')},
+ northStar:function(){return '<div class="kick">تصویر ۷ از ۷ · ستاره قطبی</div><h1>همه این‌ها را در یک جمله بگو.</h1><p class="help">ستاره قطبی جمله‌ای است که هر روز بالای ناوبرت می‌درخشد و وقت تردید، جهت را نشان می‌دهد. کوتاه و زنده.</p>'+(P.val.rank.length?'<div class="hint">بگذار از ارزش‌هایت بتابد:</div><div class="chips">'+P.val.rank.map(function(k,j){return '<span class="chip'+(j?'':' on')+'">'+esc(vInfo(k).n)+'</span>'}).join('')+'</div>':'')+'<textarea id="f_ns" style="min-height:90px" placeholder="مثلاً: جهان را بهتر بشناس، آینده را بزرگ تصور کن و متعهدانه آن را بساز.">'+esc(P.imag.northStar)+'</textarea><div class="row"><button class="btn sm" data-a="aiNS" id="aiNSb" hidden>پیشنهاد بگیر از پاسخ‌هایم</button></div><div id="aiNSo"></div>'+foot('پایان سفر سوم')},
+ comIntro:function(){return '<div class="kick">سفر چهارم · تعهد و عمل</div><h1>بین امروز و آن آسمان، یک کوه است.</h1><p class="help">راه همیشه هموار نیست. جاهایی انگیزه کم می‌شود، سنگ‌هایی سر راه است و وسوسه عوض کردن مسیر می‌آید. در این بخش سختی‌ها را از قبل می‌بینیم و راه عبور را پیش از رسیدن به آن‌ها می‌سازیم.</p>'+foot('ببینیم چه چیزی سر راه است')},
+ stones:function(){var S=P.com.stones.map(function(s){return s.text});var custom=S.filter(function(x){return STONES.indexOf(x)<0});return '<div class="kick">مسیر ۱ از ۸</div><h1>فکر می‌کنی چه سنگ‌هایی سر راهت است؟</h1><p class="help">هر چه انتخاب کنی، روی کوه پایین صفحه ظاهر می‌شود. صادق باش؛ سنگی که دیده شود، کمتر زمینت می‌زند.</p><div class="chips">'+STONES.concat(custom).map(function(x){return '<button class="chip'+(S.indexOf(x)>=0?' on':'')+'" data-a="stone" data-v="'+esc(x)+'">'+esc(x)+'</button>'}).join('')+'</div><div class="addrow"><input type="text" id="add_stone" placeholder="سنگ دیگری که می‌بینی" data-enter="stoneAdd"><button class="btn" data-a="stoneAdd">افزودن</button></div><div class="row"><button class="btn sm" data-a="aiStones" id="aiStb" hidden>چه سنگ‌هایی شاید نمی‌بینم؟</button></div><div id="aiSto"></div>'+foot()},
+ ways:function(){var S=P.com.stones;return '<div class="kick">مسیر ۲ از ۸</div><h1>برای هر سنگ، راه عبورت چیست؟</h1><p class="help">یک جمله کوتاه و عملی. وقتی به سنگ برسی، دیگر وقت فکر کردن نیست؛ فقط وقت اجراست.</p>'+(S.length?S.map(function(s,i){return '<label class="hint" for="fw'+i+'">'+esc(s.text)+'</label><input type="text" id="fw'+i+'" value="'+esc(s.way||'')+'" placeholder="راه عبور">'}).join(''):'<p class="help">سنگی انتخاب نکرده‌ای.</p>')+foot()},
+ stations:function(){ensureStations();return '<div class="kick">مسیر ۳ از ۸</div><h1>در هر ایستگاه باید به کجا رسیده باشی؟</h1><p class="help">برای هر ایستگاه دو یا سه نتیجه مشخص و قابل سنجش. ایستگاه آخر، همان آینده‌ای است که تصور کردی.</p>'+P.com.stations.map(function(s,i){var last=i===P.com.stations.length-1;return '<div class="stationbox"><b>'+esc(s.label)+(last?' · قله':'')+'</b>'+(last?'<div class="hint">کارت‌های این ایستگاه از آرزوها و ساخته‌هایت ساخته می‌شود.</div>':[0,1,2].map(function(k){var it=s.items[k];return '<input type="text" id="fs'+i+'_'+k+'" value="'+esc(it?it.text:'')+'" placeholder="'+(k===0?'نتیجه اصلی':'نتیجه بعدی (اختیاری)')+'">'}).join(''))+'</div>'}).join('')+foot()},
+ habits:function(){var H=P.com.habits.map(function(h){return h.name});var custom=H.filter(function(x){return HABITS.indexOf(x)<0});return '<div class="kick">مسیر ۴ از ۸</div><h1>کدام عادت‌های روزانه تو را به قله می‌رساند؟</h1><p class="help">حداکثر پنج تا. کمتر، اما هر روز.</p><div class="chips">'+HABITS.concat(custom).map(function(x){return '<button class="chip'+(H.indexOf(x)>=0?' on':'')+'" data-a="habit" data-v="'+esc(x)+'">'+esc(x)+'</button>'}).join('')+'</div><div class="addrow"><input type="text" id="add_habit" placeholder="عادت دیگر" data-enter="habitAdd"><button class="btn" data-a="habitAdd">افزودن</button></div><div class="hint">'+fa(H.length)+' از ۵</div>'+foot()},
+ habitTargets:function(){normHabits();var H=P.com.habits;return '<div class="kick">مسیر ۵ از ۸</div><h1>هر روز از هرکدام چقدر؟</h1><p class="help">هدف روزانه را مشخص کن تا هر روز دقیق ثبت کنی، نه فقط «انجام دادم یا نه».</p>'+(H.length?'<div class="list">'+H.map(function(h,i){return '<div class="bizrow" style="grid-template-columns:1fr 90px 110px"><b>'+esc(h.name)+'</b><input type="number" min="0.5" step="0.5" value="'+h.target+'" data-a="hTarget" data-i="'+i+'" aria-label="هدف روزانه '+esc(h.name)+'"><select data-a="hUnit" data-i="'+i+'" aria-label="واحد">'+Object.keys(UNITS).map(function(u){return '<option'+(h.unit===u?' selected':'')+'>'+u+'</option>'}).join('')+'</select></div>'}).join('')+'</div>':'<p class="help">عادتی انتخاب نکرده‌ای.</p>')+foot()},
+ laws:function(){return '<div class="kick">مسیر ۶ از ۸</div><h1>قوانین اساسی تو کدام‌اند؟</h1><p class="help">قانون‌هایی که وقت تصمیم سخت، به جای تو تصمیم می‌گیرند. هرکدام را نمی‌پذیری، خاموش کن و قانون خودت را اضافه کن.</p><div class="list">'+P.com.laws.map(function(l,i){return '<div class="li" style="opacity:'+(l.on?1:.45)+'"><p><b>'+esc(l.t)+'</b><br><span class="hint" style="opacity:.8">'+esc(l.b)+'</span></p><button class="chip'+(l.on?' on':'')+'" data-a="law" data-i="'+i+'">'+(l.on?'می‌پذیرم':'نه')+'</button></div>'}).join('')+'</div>'+listUI('ownLaws',P.com.ownLaws,'قانون خودت')+foot()},
+ notDo:function(){return '<div class="kick">مسیر ۷ از ۸</div><h1>چه کارهایی را عمداً انجام نمی‌دهی؟</h1><p class="help">فهرست «نه» به اندازه فهرست کارها مهم است. مثلاً: «پروژه تازه بدون حساب هزینه فرصت نمی‌پذیرم».</p>'+listUI('notDo',P.com.notDo,'کاری که انجام نمی‌دهم')+foot()},
+ pledge:function(){var on=P.com.laws.filter(function(l){return l.on}).length+P.com.ownLaws.length;return '<div class="kick">مسیر ۸ از ۸ · تعهدنامه</div><h1>'+esc(P.name||'')+(P.name?'، ':'')+'آماده‌ای متعهد شوی؟</h1><div class="pledge"><div class="hint">ستاره قطبی</div><div class="ns">'+esc(P.imag.northStar||'—')+'</div><div>تا پایان '+fa(P.horizon)+' از '+fa(P.com.stations.length)+' ایستگاه می‌گذرم، '+fa(P.com.stones.length)+' سنگ سر راهم را می‌شناسم و راه عبورشان را نوشته‌ام، '+fa(P.com.habits.length)+' عادت روزانه دارم و به '+fa(on)+' قانون پایبندم.</div><div>'+(P.val.rank.length?'ارزش اول من «'+esc(vInfo(P.val.rank[0]).n)+'» است و پیش از هر «بله»، آن را با قطب‌نمای ارزش‌هایم می‌سنجم. ':'')+'می‌دانم سختی بخشی از راه است. وقتی سخت شد، مقصد را عوض نمی‌کنم؛ روش را بازبینی می‌کنم.</div></div><label class="hint" for="f_sign">برای امضا، نامت را بنویس</label><input type="text" id="f_sign" value="'+esc(P.pledge.sign||P.name)+'" data-enter="next">'+foot('امضا می‌کنم')},
+ finale:function(){return '<svg class="final-star" viewBox="0 0 48 48" aria-hidden="true"><defs><radialGradient id="fsg"><stop offset="0" stop-color="#fff6d6"/><stop offset=".45" stop-color="#f3c35a" stop-opacity=".55"/><stop offset="1" stop-color="#f3c35a" stop-opacity="0"/></radialGradient></defs><circle cx="24" cy="24" r="23" fill="url(#fsg)" class="pulse"/><path d="M24 4 L27 21 L44 24 L27 27 L24 44 L21 27 L4 24 L21 21Z" fill="#f3c35a"/></svg><div class="kick" style="color:var(--star);text-align:center">ستاره قطبی تو</div><h1 style="text-align:center">'+esc(P.imag.northStar||'')+'</h1>'+(P.val.rank.length?'<p class="help" style="text-align:center;margin:0 auto;color:var(--star)">'+P.val.rank.map(function(k){return esc(vInfo(k).n)}).join(' · ')+'</p>':'')+'<p class="help" style="text-align:center;margin:0 auto">ناوبرت آماده است. هر روز یک دقیقه ثبت می‌کنی، هر هفته یک بازبینی کوتاه، و مسیر خودش را نشان می‌دهد.</p><div class="wz-foot" style="justify-content:center"><button class="btn pri" data-a="finish">ورود به ناوبر</button></div>'}
+};
+function wheelQ(k,h,help,key){var o=P.sci[key]||P.imag[key];var now=P.sci.wheelNow;
+  return '<div class="kick">'+k+'</div><h1>'+h+'</h1><p class="help">'+help+'</p><div style="display:grid;gap:4px">'+WHEEL.map(function(w){var v=o[w[0]]||5;return '<div class="slider"><span>'+w[1]+'</span><input type="range" min="1" max="10" value="'+v+'" data-a="wheel" data-k="'+key+'" data-w="'+w[0]+'" aria-label="'+w[1]+'"><b class="num" id="wv_'+w[0]+'">'+fa(v)+'</b></div>'}).join('')+'</div><div id="radar">'+(key==='wheelNow'?radar(fillW(now)):radar(fillW(now),fillW(o)))+'</div>'+foot()}
+function fillW(o){var r={};WHEEL.forEach(function(w){r[w[0]]=o[w[0]]||5});return r}
+function ensureStations(){
+  var S=P.com.stations,want=[{label:'۹۰ روز آینده',due:shift(today(),90)}];
+  for(var y=new Date().getFullYear()+1;y<=P.horizon;y++)want.push({label:'پایان '+fa(y),due:y+'-12-31'});
+  if(new Date().getMonth()>=9&&want.length>1&&want[1].due.slice(0,4)==String(new Date().getFullYear()))want.splice(1,1);
+  P.com.stations=want.map(function(w,i){var old=S.find(function(s){return s.label===w.label});return old||{id:uid(),label:w.label,due:w.due,items:[]}});
+}
+function buildSummit(){
+  var s=P.com.stations[P.com.stations.length-1];if(!s)return;var keep={};s.items.forEach(function(x){keep[x.text]=x});
+  var src=[];Object.keys(P.imag.builds).forEach(function(k){var v=P.imag.builds[k];if(v&&v.trim())src.push(v.trim())});
+  P.imag.haves.forEach(function(h){src.push(h.text)});
+  s.items=src.map(function(t){return keep[t]||{text:t,done:false,id:uid()}});
+}
+
+/* --- capture inputs of current step before leaving --- */
+function capture(){
+  var id=STEPS[editStep!=null?editStep:P.step].id,v=function(x){var e=$('#'+x);return e?e.value.trim():null};
+  if(id==='name'&&v('f_name')!=null)P.name=v('f_name');
+  if(id==='resources'){P.sci.strength=v('f_str')||'';P.sci.limit=v('f_lim')||''}
+  if(id==='day')P.imag.day=v('f_day')||'';
+  if(id==='identity')P.imag.identity=[0,1,2].map(function(i){return v('f_id'+i)||''});
+  if(id==='builds')document.querySelectorAll('[data-bid]').forEach(function(e){P.imag.builds[e.dataset.bid]=e.value.trim()});
+  if(id==='northStar')P.imag.northStar=v('f_ns')||'';
+  if(id==='ways')P.com.stones.forEach(function(s,i){var e=$('#fw'+i);if(e)s.way=e.value.trim()});
+  if(id==='stations')P.com.stations.forEach(function(s,i){if(i===P.com.stations.length-1)return;var items=[];[0,1,2].forEach(function(k){var e=$('#fs'+i+'_'+k);if(e&&e.value.trim()){var old=s.items.find(function(x){return x.text===e.value.trim()});items.push(old||{id:uid(),text:e.value.trim(),done:false})}});s.items=items});
+  if(id==='pledge'){P.pledge.sign=v('f_sign')||P.name;P.pledge.date=today()}
+  var V=P.val;
+  if(id==='valPeak'&&v('f_pw')!=null)V.peakWhy=v('f_pw');
+  if(id==='valSignals'){V.envy=v('f_envy')||'';V.anger=v('f_anger')||'';V.enough=v('f_enough')||''}
+  if(id==='valEulogy')V.eulogy=v('f_eul')||'';
+  if(id==='valDefine')V.rank.forEach(function(k,j){var m=$('#fdm'+j),b=$('#fdb'+j);if(m&&b)V.defs[k]={m:m.value.trim(),b:b.value.trim()}});
+  if(id==='valLive'&&v('f_vstep')!=null)V.weekStep=v('f_vstep');
+  var av=$('#add_val');if(av&&av.value.trim()){var nk='c_'+uid();V.custom.push({k:nk,n:av.value.trim(),d:''});V.sort[nk]=2;av.value=''}
+  ['facts','haves','notDo','ownLaws','peaks'].forEach(function(k){var e=$('#add_'+k);if(e&&e.value.trim()){getList(k).push(k==='haves'?{id:uid(),text:e.value.trim()}:k==='facts'?{id:uid(),text:e.value.trim()}:e.value.trim());e.value=''}});
+  var bz=$('#add_biz');if(bz&&bz.value.trim()){P.sci.biz.push({id:uid(),name:bz.value.trim(),hours:0});bz.value=''}
+}
+function validate(){return validateId(STEPS[P.step].id)}
+function validateId(id){
+  if(id==='valNarrow'&&P.val.top.length<3){toast('دست‌کم سه ارزش انتخاب کن.');return false}
+  if(id==='northStar'&&!P.imag.northStar){toast('یک جمله کوتاه بنویس؛ بعداً می‌توانی عوضش کنی.');return false}
+  if(id==='pledge'&&!P.pledge.sign){toast('برای امضا نامت را بنویس.');return false}
+  return true;
+}
+function goStep(d){if(DICT&&micState!=='idle'){DICT.stop().catch(function(){}).then(function(){goStep(d)});return}capture();if(d>0&&!validate())return;
+  afterStepEdit(STEPS[P.step].id);
+  P.step=Math.max(0,Math.min(STEPS.length-1,P.step+d));baconI=null;vsReview=false;savePlan();render();window.scrollTo(0,0);setTimeout(focusFirst,60)}
+function focusFirst(){var e=$('#q input[type=text],#q textarea');if(e&&!e.value)e.focus()}
+
+/* ================= APP ================= */
+var TABS=[['today','امروز'],['sci','شرایط موجود'],['values','قطب‌نما'],['future','آینده'],['path','مسیر']];
+var DV=null; // viewed day for daily entry
+var TICON={values:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',today:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',sci:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',future:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',path:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20l6-11 4 6 3-4 5 9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>'};
+function dv(){return DV||today()}
+function habitDefaults(name){
+  var R=[[/خواب/,'ساعت',7],[/ورزش|باشگاه|شنا/,'دقیقه',45],[/مطالعه|علم|کتاب/,'دقیقه',30],[/زبان|انگلیسی/,'دقیقه',30],[/ساز|ویولن|موسیقی|گیتار|پیانو/,'دقیقه',30],[/نوشتن/,'دقیقه',20],[/مدیتیشن|مراقبه/,'دقیقه',10],[/پیاده/,'دقیقه',30],[/تغذیه/,'بار',1]];
+  for(var i=0;i<R.length;i++)if(R[i][0].test(name))return {unit:R[i][1],target:R[i][2]};
+  return {unit:'دقیقه',target:30};
+}
+var UNITS={'دقیقه':10,'ساعت':.5,'بار':1,'صفحه':5};
+function weekStart(d){var x=new Date(d+'T12:00:00'),k=(x.getDay()+1)%7;x.setDate(x.getDate()-k);return iso(x)} // week starts Saturday
+function hv(D,id){if(!D||!D.h)return 0;return +D.h[id]||0}
+function habitDone(D,h){return hv(D,h.id)>=(+h.target||1)}
+function normDay(D){if(!D)return D;if(Array.isArray(D.h)){var o={};D.h.forEach(function(id){var h=P.com.habits.find(function(x){return x.id===id});o[id]=h?(+h.target||1):1});D.h=o}if(!D.h)D.h={};if(!D.w)D.w={};if(!D.tasks)D.tasks=[];return D}
+function dayGet(d){var m=month(ym(d));if(!m.days[d])m.days[d]={h:{},w:{},tasks:[],note:''};return normDay(m.days[d])}
+function dayPeek(d){var m=LOG[ym(d)];return m&&m.days[d]?normDay(m.days[d]):null}
+function saveDay(d){saveMonth(ym(d))}
+function nextSt(){var S=P.com.stations;var i=S.findIndex(function(s){return s.items.length&&s.items.some(function(x){return !x.done})});return i<0?S.length-1:i}
+function activeLaws(){return P.com.laws.filter(function(l){return l.on}).concat(P.com.ownLaws.map(function(t){return {t:t,b:''}}))}
+function lastDays(n,fn){var t=today(),r=[];for(var i=0;i<n;i++){var d=shift(t,-i);r.push(fn(dayPeek(d),d))}return r}
+
+function app(){
+  return '<div class="app"><header class="top"><div class="top-in"><svg class="star" viewBox="0 0 48 48" aria-hidden="true"><defs><radialGradient id="sg"><stop offset="0" stop-color="#fff6d6"/><stop offset=".45" stop-color="#f3c35a" stop-opacity=".55"/><stop offset="1" stop-color="#f3c35a" stop-opacity="0"/></radialGradient></defs><circle cx="24" cy="24" r="22" fill="url(#sg)" class="pulse"/><path d="M24 4 L27 21 L44 24 L27 27 L24 44 L21 27 L4 24 L21 21Z" fill="#f3c35a"/></svg><div class="ns"><small>ستاره قطبی</small><div>'+esc(P.imag.northStar)+'</div></div><span class="save" id="save"></span><button class="help-btn" data-a="help" aria-label="راهنمای ناوبر" title="راهنمای ناوبر">؟</button></div><nav class="tabs" role="tablist">'+TABS.map(function(t){return '<button class="tab" role="tab" data-a="tab" data-v="'+t[0]+'" aria-selected="'+(view===t[0])+'">'+TICON[t[0]]+'<span>'+t[1]+(t[0]==='values'&&!P.val.rank.length?'<i class="nb" aria-label="تازه"></i>':'')+'</span></button>'}).join('')+'</nav></header><main>'+({today:vToday,sci:vSci,values:vValues,future:vFuture,path:vPath})[view]()+'</main></div><div id="boardHost"></div>';
+}
+
+/* ---------- TODAY: precise daily entry ---------- */
+function vToday(){
+  var d=dv(),isT=d===today(),D=dayGet(d),si=nextSt(),st=P.com.stations[si];
+  // completeness
+  var parts=[D.tasks.length>0,P.com.habits.some(function(h){return hv(D,h.id)>0}),Object.keys(D.w).length>0,!!D.energy,!!D.note],done=parts.filter(Boolean).length;
+  var h='<section class="hello"><div><div class="muted small">سلام '+esc(P.name)+'</div><div class="row" style="gap:6px"><button class="pen" data-a="dnav" data-v="-1" aria-label="روز قبل" title="روز قبل"'+(d<=shift(today(),-7)?' disabled':'')+'>›</button><div class="d">'+(isT?'امروز، ':'')+gdate(d,{weekday:'long',day:'numeric',month:'long'})+'</div>'+(isT?'':'<button class="pen" data-a="dnav" data-v="1" aria-label="روز بعد" title="روز بعد">‹</button>')+'</div></div>'+
+   '<div class="row"><span class="chip num" style="'+(done===5?'border-color:var(--good);color:var(--good)':'')+'">ثبت '+(isT?'امروز':'این روز')+': '+fa(done)+' از ۵</span>'+(st?'<span class="muted small num">'+fa(Math.max(0,daysTo(st.due)))+' روز تا '+esc(st.label)+'</span>':'')+'</div></section>';
+
+  // 1. tasks
+  var Y=dayPeek(shift(d,-1)),carry=Y&&Y.tasks?Y.tasks.filter(function(t){return !t.done&&!D.tasks.some(function(x){return x.text===t.text})}):[];
+  h+='<section class="card"><div class="head"><h3>۱ · کارهای مهم '+(isT?'امروز':'این روز')+'</h3><span class="muted small num">'+fa(D.tasks.filter(function(t){return t.done}).length)+' از '+fa(D.tasks.length)+'</span></div>';
+  D.tasks.forEach(function(t,i){h+='<label class="check'+(t.done?' done':'')+'"><input type="checkbox" data-a="taskDone" data-i="'+i+'"'+(t.done?' checked':'')+'><span style="flex:1">'+esc(t.text)+(t.ref?'<br><span class="muted small">برای ایستگاه '+esc((P.com.stations[t.ref.s]||{}).label||'')+'</span>':'')+'</span><button class="pen" data-a="taskDel" data-i="'+i+'" aria-label="حذف">✕</button></label>'});
+  if(D.tasks.length<3){
+    h+='<div class="addrow" style="margin-top:8px"><input type="text" id="taskIn" placeholder="کار مهم بعدی را بنویس" data-enter="taskAdd"><button class="btn" data-a="taskAdd">افزودن</button></div>';
+    var sug=st?st.items.map(function(x,j){return {x:x,j:j}}).filter(function(o){return !o.x.done&&!D.tasks.some(function(t){return t.text===o.x.text})}).slice(0,3):[];
+    if(carry.length||sug.length)h+='<div class="sugg">'+carry.map(function(t){return '<button data-a="taskCarry" data-t="'+esc(t.text)+'">↩ از دیروز: '+esc(t.text)+'</button>'}).join('')+sug.map(function(o){return '<button data-a="taskSug" data-s="'+si+'" data-j="'+o.j+'">+ '+esc(o.x.text)+'</button>'}).join('')+'</div>';
+  }
+  h+='</section>';
+
+  // 2. habits with amounts
+  if(P.com.habits.length){
+    h+='<section class="card"><div class="head"><h3>۲ · عادت‌ها</h3><span class="muted small num">'+fa(P.com.habits.filter(function(x){return habitDone(D,x)}).length)+' از '+fa(P.com.habits.length)+' کامل</span></div>';
+    P.com.habits.forEach(function(x){var v=hv(D,x.id),tg=+x.target||1,ok=v>=tg,stp=UNITS[x.unit]||1;
+      h+='<div class="hrow'+(ok?' ok':'')+'"><div class="hn"><b>'+esc(x.name)+'</b><span class="muted small num">'+fnum(v)+' از '+fnum(tg)+' '+esc(x.unit)+'</span><div class="bar"><i style="width:'+Math.min(100,v/tg*100)+'%;background:'+(ok?'var(--good)':'var(--sci)')+'"></i></div></div>'+
+       '<div class="stp"><button data-a="hv" data-h="'+x.id+'" data-v="'+stp+'" aria-label="افزودن">+</button><span class="num">'+fnum(v)+'</span><button data-a="hv" data-h="'+x.id+'" data-v="'+(-stp)+'" aria-label="کم کردن">−</button></div>'+
+       '<button class="full'+(ok?' on':'')+'" data-a="hfull" data-h="'+x.id+'" title="ثبت کامل هدف روزانه" aria-label="کامل">✓</button></div>'});
+    h+='</section>';
+  }
+
+  // 3. work hours with week-to-date
+  if(P.sci.biz.length){
+    var ws=weekStart(d),wk={};for(var k=0;k<7;k++){var dd=shift(ws,k);if(dd>d)break;var DD=dayPeek(dd);if(DD)Object.keys(DD.w).forEach(function(b){wk[b]=(wk[b]||0)+(+DD.w[b]||0)})}
+    var tot=P.sci.biz.reduce(function(a,b){return a+(+D.w[b.id]||0)},0);
+    h+='<section class="card"><div class="head"><h3>۳ · ساعت کاری</h3><span class="muted small num">جمع '+fnum(tot)+' ساعت</span></div>';
+    P.sci.biz.forEach(function(b,i){var v=+D.w[b.id]||0,w=wk[b.id]||0,plan=+b.hours||0;
+      h+='<div class="hrow"><div class="hn"><b><i class="dot" style="background:'+BIZC[i%BIZC.length]+'"></i>'+esc(b.name)+'</b><span class="muted small num">این هفته '+fnum(w)+(plan?' از '+fa(plan):'')+' ساعت</span>'+(plan?'<div class="bar"><i style="width:'+Math.min(100,w/plan*100)+'%;background:'+(w>plan*1.15?'var(--bad)':BIZC[i%BIZC.length])+'"></i></div>':'')+'</div>'+
+       '<div class="stp"><button data-a="hr" data-b="'+b.id+'" data-v="0.5" aria-label="افزودن نیم ساعت">+</button><span class="num">'+fnum(v)+'</span><button data-a="hr" data-b="'+b.id+'" data-v="-0.5" aria-label="کم کردن نیم ساعت">−</button></div><span></span></div>'});
+    h+='</section>';
+  }
+
+  // 4. state of the day
+  h+='<section class="card"><div class="head"><h3>۴ · حال '+(isT?'امروز':'این روز')+'</h3></div>'+
+   [['energy','انرژی'],['focus','تمرکز']].map(function(m){return '<div class="mood"><span>'+m[1]+'</span><div class="scale">'+[1,2,3,4,5].map(function(n){return '<button class="'+(D[m[0]]===n?'on':'')+'" data-a="mood" data-k="'+m[0]+'" data-v="'+n+'" aria-label="'+m[1]+' '+n+'">'+fa(n)+'</button>'}).join('')+'</div></div>'}).join('')+
+   '<input type="text" id="note" value="'+esc(D.note||'')+'" placeholder="یک جمله: مهم‌ترین اتفاق یا درس امروز" style="margin-top:10px"></section>';
+
+  // 5. quick + law
+  h+='<section class="quick"><button data-a="ev" data-k="hard" style="color:var(--commit)">سخت بود، ماندم</button><button data-a="ev" data-k="win" style="color:var(--good)">پیروزی</button><button data-a="ev" data-k="exp" style="color:var(--imag)">تجربه زندگی</button></section>';
+  if(new Date().getDay()===5&&isT)h+='<section class="card" style="border-color:rgba(76,192,182,.5)"><div class="row"><div style="flex:1"><b>جمعه است: بازبینی هفتگی</b><div class="muted small">چهار پرسش، دو دقیقه.</div></div><button class="btn sm" data-a="review">شروع</button></div></section>';
+  var VR=P.val.rank;if(VR.length){var vk=VR[(Math.floor(Date.now()/864e5)+1)%VR.length],vi=vInfo(vk),vd=P.val.defs[vk]||{};h+='<section class="card law" data-a="tab" data-v="values" role="button" tabindex="0" style="cursor:pointer"><div class="small" style="color:var(--star);font-weight:700">ارزش امروز</div><b>'+esc(vi.n)+'</b>'+(vd.m?'<div>'+esc(vd.m)+'</div>':'')+'<div class="muted small">'+(vd.b?'در عمل: '+esc(vd.b):'امروز یک کار کوچک در خدمت این ارزش انجام بده.')+'</div></section>'}
+  if(backupDue())h+='<section class="card" style="border-color:rgba(232,181,75,.5)"><div class="row"><div style="flex:1"><b>از داده‌هایت پشتیبان بگیر</b><div class="muted small">'+backupLine()+'</div></div><button class="btn sm" data-a="backup">دانلود پشتیبان</button></div></section>';
+  var laws=activeLaws();if(laws.length){var l=laws[Math.floor(Date.now()/864e5)%laws.length];h+='<section class="card law"><div class="small" style="color:var(--star);font-weight:700">قانون امروز</div><b>'+esc(l.t)+'</b>'+(l.b?'<div class="muted small">'+esc(l.b)+'</div>':'')+'</section>'}
+  return h;
+}
+
+/* ---------- SCIENCE dashboard: current state, measured and editable ---------- */
+function spark(vals,color){var n=vals.length,w=300,hh=60,pts=[];vals.forEach(function(v,i){if(v)pts.push([(w-(i/(n-1))*w).toFixed(1),(hh-((v-1)/4)*(hh-10)-5).toFixed(1)])});
+  return '<svg viewBox="0 0 300 60" style="width:100%;height:60px" aria-hidden="true"><line x1="0" x2="300" y1="35" y2="35" stroke="currentColor" stroke-opacity=".1"/>'+(pts.length>1?'<polyline points="'+pts.map(function(p){return p.join(',')}).join(' ')+'" fill="none" stroke="'+color+'" stroke-width="2"/>':'')+pts.map(function(p,i){return i===0?'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3.5" fill="'+color+'"/>':''}).join('')+'</svg>'}
+function vSci(){
+  var hist=P.sci.wheelHist||[],last=hist[hist.length-1],prev=hist[hist.length-2];
+  var h='<section><div class="small" style="color:var(--sci);font-weight:700">روش علمی و تجربی</div><h2 style="font-size:21px">شرایط موجود</h2><p class="muted small" style="margin:2px 0 0">واقعیت امروز، با شواهد. هر ماه دوباره بسنج تا ببینی جابه‌جا شده‌ای یا نه.</p></section>';
+  // wheel
+  h+='<div class="grid2"><section class="card"><div class="head"><h3>چرخ زندگی</h3><button class="btn sm" data-a="remeasure">اندازه‌گیری دوباره</button></div><div class="muted small">آخرین اندازه‌گیری: '+(last?gdate(last.date):'—')+(last&&daysTo(shift(last.date,30))<0?' · <span style="color:var(--warn)">بیش از یک ماه گذشته</span>':'')+'</div>'+radar(fillW(P.sci.wheelNow),fillW(P.imag.wheelFuture))+'<div class="legend"><span><i style="background:#4cc0b6"></i>امروز</span><span><i style="background:#a68cf0"></i>هدف '+fa(P.horizon)+'</span></div>';
+  h+='<div class="wtable">'+WHEEL.map(function(w){var n=P.sci.wheelNow[w[0]]||5,f=P.imag.wheelFuture[w[0]]||5,p=prev?prev.vals[w[0]]:null,dlt=p!=null?n-p:0;return '<div><span>'+w[1]+'</span><b class="num">'+fa(n)+'</b>'+(dlt?'<em style="color:'+(dlt>0?'var(--good)':'var(--bad)')+'">'+(dlt>0?'▲':'▼')+fa(Math.abs(dlt))+'</em>':'<em></em>')+'<span class="muted num">فاصله '+fa(Math.max(0,f-n))+'</span></div>'}).join('')+'</div></section>';
+  // reality: time & habits & energy
+  var act={};P.sci.biz.forEach(function(b){act[b.id]=0});lastDays(28,function(D){if(D)Object.keys(D.w).forEach(function(k){if(act[k]!=null)act[k]+=+D.w[k]||0})});
+  var en=lastDays(30,function(D){return D&&D.energy||0}),fo=lastDays(30,function(D){return D&&D.focus||0});
+  var avg=function(a){var x=a.filter(Boolean);return x.length?x.reduce(function(s,v){return s+v},0)/x.length:0};
+  h+='<section class="card"><div class="head"><h3>واقعیت زمان: برنامه در برابر عمل</h3><span class="muted small">میانگین هفتگی ۴ هفته اخیر</span></div>';
+  P.sci.biz.forEach(function(b,i){var a=act[b.id]/4,pl=+b.hours||0,mx=Math.max(a,pl,1);h+='<div class="vs"><div class="row"><b style="flex:1"><i class="dot" style="background:'+BIZC[i%BIZC.length]+'"></i>'+esc(b.name)+'</b><span class="muted small num">عمل '+fnum(a)+' · برنامه '+fa(pl)+'</span><button class="pen" data-a="bizEdit" data-i="'+i+'" aria-label="ویرایش">✎</button></div><div class="bar"><i style="width:'+(a/mx*100)+'%;background:'+BIZC[i%BIZC.length]+'"></i></div><div class="bar" style="opacity:.45;margin-top:3px"><i style="width:'+(pl/mx*100)+'%;background:var(--muted)"></i></div></div>'});
+  h+='<button class="add" data-a="bizAdd2">+ کسب‌وکار یا نقش جدید</button>';
+  h+='<div class="head" style="margin-top:16px"><h3>انرژی و تمرکز ۳۰ روز</h3><span class="muted small num">انرژی '+(avg(en)?fnum(avg(en)):'—')+' · تمرکز '+(avg(fo)?fnum(avg(fo)):'—')+' از ۵</span></div><div style="color:var(--muted)">'+spark(en,'#e8b54b')+spark(fo,'#7fa3e8')+'</div><div class="legend"><span><i style="background:#e8b54b"></i>انرژی</span><span><i style="background:#7fa3e8"></i>تمرکز</span><span>راست: امروز</span></div>';
+  if(P.com.habits.length){h+='<div class="head" style="margin-top:16px"><h3>پایبندی به عادت‌ها ۳۰ روز</h3></div>'+P.com.habits.map(function(x){var n=lastDays(30,function(D){return D&&habitDone(D,x)?1:0}).reduce(function(a,b){return a+b},0);return '<div class="row small" style="padding:3px 0"><span style="flex:1">'+esc(x.name)+'</span><span class="num muted">'+fa(n)+' از ۳۰ روز</span><div class="bar" style="width:120px"><i style="width:'+(n/30*100)+'%;background:var(--sci)"></i></div></div>'}).join('')}
+  h+='</section></div>';
+  // facts board
+  var F=P.sci.facts;
+  h+='<section class="card"><div class="head"><h3>واقعیت، فرضیه، برداشت، احساس</h3><span class="muted small">روی هر کارت بزن تا ویرایش کنی</span></div><div class="fboard">';
+  Object.keys(FTYPES).forEach(function(k){var T=FTYPES[k],items=F.map(function(f,i){return {f:f,i:i}}).filter(function(o){return (o.f.type||'fact')===k});
+    h+='<div class="fcol" style="--c:'+T.c+'"><div class="fh"><b style="color:'+T.c+'">'+T.n+'</b><span class="muted small num">'+fa(items.length)+'</span></div>'+items.map(function(o){var f=o.f,hyp=k==='hyp';return '<div class="fcard'+(f.status==='rejected'?' rej':'')+'" data-a="factEdit" data-i="'+o.i+'" role="button" tabindex="0"><p>'+esc(f.text)+'</p>'+(hyp?'<div class="muted small">'+(f.test?'آزمون: '+esc(f.test):'چطور آزمایشش می‌کنی؟')+'</div>'+(f.status==='rejected'?'<span class="tag" style="color:var(--bad)">رد شد</span>':'<div class="row" style="gap:4px;margin-top:4px"><button class="btn sm" data-a="hypOk" data-i="'+o.i+'">تأیید شد ← واقعیت</button><button class="btn sm" data-a="hypNo" data-i="'+o.i+'">رد شد</button></div>'):'')+'</div>'}).join('')+'<button class="add" data-a="factAdd" data-v="'+k+'">+ '+T.n+'</button></div>'});
+  h+='</div></section>';
+  // resources & gaps
+  h+='<div class="grid2"><section class="card"><div class="head"><h3>دارایی و محدودیت</h3><button class="pen" data-a="edit" data-v="resources" aria-label="ویرایش">✎</button></div><p style="margin:0"><b style="color:var(--good)">دارایی:</b> '+esc(P.sci.strength||'—')+'</p><p style="margin:6px 0 0"><b style="color:var(--bad)">محدودیت:</b> '+esc(P.sci.limit||'—')+'</p></section>';
+  h+='<section class="card"><div class="head"><h3>داده‌هایی که هنوز نداری</h3></div>'+(P.sci.gaps||[]).map(function(g,i){return '<div class="ev"><p>'+esc(g)+'</p><button class="pen" data-a="gapDel" data-i="'+i+'" aria-label="حذف">✕</button></div>'}).join('')+'<div class="addrow" style="margin-top:6px"><input type="text" id="add_gap" placeholder="مثلاً: سود خالص ماهانه دقیق چقدر است؟" data-enter="gapAdd"><button class="btn" data-a="gapAdd">افزودن</button></div></section></div>';
+  return h;
+}
+
+/* ---------- VALUES: compass, alignment check, valued living ---------- */
+function dfVerdict(){
+  var R=P.val.rank,n=R.length,sw=0,ss=0,rated=0;R.forEach(function(k,i){var w=n-i,s=DF.s[k];sw+=w;if(s!=null){ss+=w*s;rated++}});
+  var score=sw?ss/sw:0,pct=Math.round((score+1)/2*100),topBad=DF.s[R[0]]===-1,away=DF.dir===-1,y=+DF.yes||5,why=[];
+  if(topBad)why.push('با ارزش شماره یک تو («'+vInfo(R[0]).n+'») در تضاد است.');
+  if(away)why.push('انگیزه از ترس یا اثبات خود آمده؛ این همان صدای «کافی نیستم» است که می‌خواهد به جای تو تصمیم بگیرد.');
+  if(DF.seen===false)why.push('اگر کسی نمی‌دید انجامش نمی‌دادی؛ شاید برای دیده شدن است، نه برای خودت.');
+  var k;if(!rated)k='none';else if(score<0||topBad||y<=4)k='no';else if(score>=.35&&!away&&DF.seen!==false&&y>=7)k='yes';else k='wait';
+  return {k:k,pct:pct,why:why}}
+var DFV={yes:['هم‌راستاست','#5cc98a','با ارزش‌هایت هم‌جهت است. اگر ظرفیت و هزینه فرصتش را هم سنجیده‌ای، «بله» بگو.'],no:['هم‌راستا نیست','#e1665e','«نه» گفتن به این، «بله» گفتن به ارزش‌های توست. اگر باز هم می‌خواهی، شکلی از آن را پیدا کن که با ارزش‌هایت در تضاد نباشد.'],wait:['هنوز روشن نیست','#e8b54b','شتاب نکن: «به اندازه کافی توقف کن تا واقعیت را ببینی.» اطلاعات بیشتری جمع کن یا شکل دیگری از این فرصت را تصور کن.'],none:['','#8e9ab5','']};
+function vValues(){
+  var V=P.val,R=V.rank;
+  var h='<section><div class="small" style="color:var(--star);font-weight:700">قطب‌نمای ارزش‌ها</div><h2 style="font-size:21px">ارزش‌های من</h2><p class="muted small" style="margin:2px 0 0">ارزش جهت است، نه مقصد. هر فرصت، فعالیت و تصمیم را با آن بسنج.</p></section>';
+  if(!R.length)return h+'<section class="card" style="text-align:center;display:grid;gap:10px;justify-items:center;padding:26px 18px"><div style="color:var(--star);width:120px">'+rose().replace('class="rose"','style="width:120px;opacity:.8"')+'</div><h3 style="font-size:19px">قطب‌نمایت را بساز</h3><p class="muted" style="margin:0;max-width:52ch">با چند پرسش درباره لحظه‌های اوج، غبطه و خشم، جشن ۸۰ سالگی و یک چیدن کارت، پنج ارزش اصلی‌ات را پیدا می‌کنی و با مقایسه دوبه‌دو، «یکی» را. بعد هر تصمیم را با آن‌ها می‌سنجی.</p><button class="btn pri" data-a="valRun" style="background:var(--star);border-color:var(--star);color:#1a1405">شروع کشف ارزش‌ها · حدود ۱۵ دقیقه</button></section>';
+  var one=vInfo(R[0]),od=V.defs[R[0]]||{};
+  h+='<div class="grid2"><section class="card"><div class="head"><h3>قطب‌نما</h3><button class="btn sm" data-a="edit" data-v="valDuel">مقایسه دوباره</button></div><div style="color:var(--ink)">'+compassSVG(R)+'</div><div class="one"><small>ارزش شماره یک</small><b>'+esc(one.n)+'</b><div class="muted small">'+esc(od.m||one.d)+'</div></div></section>';
+  h+='<section class="card"><div class="head"><h3>تعریف عملی</h3><button class="pen" data-a="edit" data-v="valDefine" aria-label="ویرایش تعریف‌ها">✎</button></div>'+R.map(function(k,j){var vi=vInfo(k),d=V.defs[k]||{};return '<div class="vrow"><i class="num">'+fa(j+1)+'</i><div><b>'+esc(vi.n)+'</b>'+(d.m?'<div>'+esc(d.m)+'</div>':'<div class="muted small">'+esc(vi.d)+'</div>')+(d.b?'<div class="muted small">در عمل: '+esc(d.b)+'</div>':'')+'</div></div>'}).join('')+'<div class="row" style="margin-top:10px"><button class="btn sm" data-a="edit" data-v="valNarrow">تغییر ارزش‌ها</button><button class="btn sm ghost" data-a="valRun">کشف از نو</button></div></section></div>';
+  // decision filter
+  var r=dfVerdict(),VD=DFV[r.k];
+  h+='<section class="card" style="border-top:4px solid var(--star)"><div class="head"><h3>سنجش هم‌راستایی</h3><span class="muted small">پیش از هر «بله»: فرصت، فعالیت، پروژه یا رابطه</span></div>'+
+   '<input type="text" id="df_text" value="'+esc(DF.text)+'" placeholder="مثلاً: پیشنهاد شراکت در یک پروژه تازه">'+
+   '<div class="dq"><span>این انتخاب با هر ارزش چه نسبتی دارد؟</span>'+R.map(function(k){var s=DF.s[k];return '<div class="dfv"><b>'+esc(vInfo(k).n)+'</b><div class="tri" role="group" aria-label="'+esc(vInfo(k).n)+'"><button class="p'+(s===1?' on':'')+'" data-a="dfS" data-k="'+k+'" data-v="1" aria-pressed="'+(s===1)+'">در خدمت</button><button class="z'+(s===0?' on':'')+'" data-a="dfS" data-k="'+k+'" data-v="0" aria-pressed="'+(s===0)+'">خنثی</button><button class="n'+(s===-1?' on':'')+'" data-a="dfS" data-k="'+k+'" data-v="-1" aria-pressed="'+(s===-1)+'">در تضاد</button></div></div>'}).join('')+'</div>'+
+   '<div class="dq"><span>انگیزه‌ام بیشتر از کجا می‌آید؟</span><div class="chips"><button class="chip'+(DF.dir===1?' on':'')+'" data-a="dfDir" data-v="1">رفتن به سمت یک ارزش</button><button class="chip'+(DF.dir===-1?' on':'')+'" data-a="dfDir" data-v="-1">فرار از ترس یا اثبات خودم</button></div></div>'+
+   '<div class="dq"><span>اگر هیچ‌کس نمی‌دید یا نمی‌فهمید، باز هم انجامش می‌دادم؟</span><div class="chips"><button class="chip'+(DF.seen===true?' on':'')+'" data-a="dfSeen" data-v="1">بله</button><button class="chip'+(DF.seen===false?' on':'')+'" data-a="dfSeen" data-v="0">نه</button></div></div>'+
+   '<div class="dq"><span>«بله»ی من چقدر قوی است؟ <b class="num" id="dfYv">'+fa(DF.yes)+'</b> از ۱۰</span><input type="range" min="1" max="10" value="'+DF.yes+'" data-a="dfYes" aria-label="قدرت بله"></div>'+
+   '<div class="dq"><span>هزینه فرصت: برای این، چه چیزی را کنار می‌گذارم؟</span><input type="text" id="df_cost" value="'+esc(DF.cost)+'" placeholder="مثلاً: ده ساعت در هفته از کسب‌وکار اصلی"></div>'+
+   (r.k!=='none'?'<div class="verdict" style="--c:'+VD[1]+'"><div class="row"><b style="flex:1">'+VD[0]+'</b><span class="num small">هم‌راستایی '+fa(r.pct)+'٪</span></div><div class="small">'+VD[2]+'</div>'+r.why.map(function(w){return '<div class="small muted">• '+esc(w)+'</div>'}).join('')+'</div>':'<p class="muted small" style="margin:12px 0 0">نسبت این انتخاب را با دست‌کم یک ارزش مشخص کن تا نتیجه را ببینی.</p>')+
+   '<div class="row" style="margin-top:12px"><button class="btn sm pri" data-a="dfSave">ثبت در دفتر تصمیم‌ها</button><button class="btn sm ghost" data-a="dfClear">پاک کردن</button></div></section>';
+  // valued living + decisions log
+  var H=V.liveHist,last=H[H.length-1],prev=H[H.length-2];
+  h+='<div class="grid2"><section class="card"><div class="head"><h3>زندگی مطابق ارزش‌ها</h3><button class="btn sm" data-a="edit" data-v="valLive">سنجش دوباره</button></div><div class="muted small">آخرین سنجش: '+(last?gdate(last.date):'—')+(last&&daysTo(shift(last.date,30))<0?' · <span style="color:var(--warn)">بیش از یک ماه گذشته</span>':'')+'</div>'+
+   R.map(function(k){var n=V.live[k]||0,p=prev&&prev.vals[k],dl=p!=null&&n?n-p:0;return '<div class="hrow"><div class="hn"><b>'+esc(vInfo(k).n)+'</b><div class="bar"><i style="width:'+(n*10)+'%;background:var(--star)"></i></div></div><span class="num">'+(n?fa(n):'—')+'</span><span class="small num" style="color:'+(dl>0?'var(--good)':'var(--bad)')+'">'+(dl?(dl>0?'▲':'▼')+fa(Math.abs(dl)):'')+'</span></div>'}).join('')+
+   (V.weekStep?'<div style="margin-top:10px;padding:8px 12px;border-radius:12px;background:var(--surface2)"><div class="small" style="color:var(--star);font-weight:700">قدم این هفته</div>'+esc(V.weekStep)+'</div>':'')+'</section>';
+  h+='<section class="card"><div class="head"><h3>دفتر تصمیم‌ها</h3><span class="muted small num">'+fa(V.decisions.length)+'</span></div>'+(V.decisions.slice(0,8).map(function(d,i){var K=DFV[d.v]||DFV.wait;return '<div class="ev"><span class="tag" style="color:'+K[1]+'">'+K[0]+'</span><p>'+esc(d.text)+'<br><span class="muted small">'+gdate(d.date)+' · هم‌راستایی '+fa(d.pct)+'٪'+(d.cost?' · هزینه: '+esc(d.cost):'')+'</span></p><button class="pen" data-a="dDel" data-i="'+i+'" aria-label="حذف">✕</button></div>'}).join('')||'<p class="muted small" style="margin:0">هر تصمیمی که با قطب‌نما بسنجی، اینجا می‌ماند تا بعداً ببینی کدام انتخاب‌ها درست بودند.</p>')+'</section></div>';
+  // reflections
+  h+='<section class="card"><div class="head"><h3>ریشه ارزش‌ها</h3><span class="muted small">آنچه از تجربه‌ات پیدا شد</span></div><div class="grid2">'+
+   '<div class="blk"><div class="bt">لحظه‌های اوج <button class="pen" data-a="edit" data-v="valPeak" aria-label="ویرایش">✎</button></div>'+ul(V.peaks)+(V.peakWhy?'<p class="muted small">'+esc(V.peakWhy)+'</p>':'')+'</div>'+
+   '<div class="blk"><div class="bt">نشانه‌ها <button class="pen" data-a="edit" data-v="valSignals" aria-label="ویرایش">✎</button></div>'+ul([V.envy?'غبطه: '+V.envy:'',V.anger?'خشم: '+V.anger:'',V.enough?'اگر کافی بودم: '+V.enough:''])+'</div>'+
+   '<div class="blk"><div class="bt">جشن ۸۰ سالگی <button class="pen" data-a="edit" data-v="valEulogy" aria-label="ویرایش">✎</button></div><p style="white-space:pre-wrap">'+esc(V.eulogy||'—')+'</p></div></div></section>';
+  return h;
+}
+
+/* ---------- FUTURE ---------- */
+function vFuture(){
+  var S=P.com.stations,L=S.length-1,sm=S[L];
+  var h='<section class="skyband">'+clouds()+'<div style="position:relative;z-index:2"><div class="small" style="color:#6d4fc4;font-weight:700">روش خیال</div><h2 style="font-size:22px">آینده مطلوب · '+fa(P.horizon)+'</h2><p style="margin:6px 0 10px">'+esc(P.imag.northStar)+' <button class="pen" data-a="edit" data-v="northStar" aria-label="ویرایش ستاره قطبی" style="color:#5b5585">✎</button></p><div class="row"><button class="btn sm" data-a="board" data-i="'+L+'">تابلوی آرزوها</button><button class="btn sm" data-a="music" id="mus">'+(AU.on?'❚❚ موسیقی':'▶ موسیقی')+'</button></div></div></section>';
+  // vision board preview
+  if(sm){sm.items.forEach(function(x){if(x.ph)loadPhoto(x.ph)});h+='<div class="cards">'+sm.items.slice(0,8).map(function(x,j){var src=x.ph&&PH[x.ph];return '<div class="vcard'+(x.done?' done':'')+'" data-a="board" data-i="'+L+'" role="button" tabindex="0" style="cursor:pointer"><div class="vimg" style="cursor:pointer">'+(src?'<img src="'+esc(src)+'" alt="'+esc(x.text)+'">':art(x.text))+'</div><div class="vbody"><p>'+esc(x.text)+'</p></div></div>'}).join('')+'</div>'}
+  h+='<div class="grid2"><section class="card"><div class="head"><h3>یک روز در '+fa(P.horizon)+'</h3><button class="pen" data-a="edit" data-v="day" aria-label="ویرایش">✎</button></div><p style="margin:0;white-space:pre-wrap">'+esc(P.imag.day||'—')+'</p></section>';
+  h+='<section class="card"><div class="head"><h3>چه کسی شده‌ام</h3><button class="pen" data-a="edit" data-v="identity" aria-label="ویرایش">✎</button></div>'+ul(P.imag.identity)+'</section>';
+  h+='<section class="card"><div class="head"><h3>چه ساخته‌ام</h3><button class="pen" data-a="edit" data-v="builds" aria-label="ویرایش">✎</button></div>'+ul(P.sci.biz.map(function(b){return P.imag.builds[b.id]?b.name+': '+P.imag.builds[b.id]:''}).concat([P.imag.builds['new']||'']))+'</section>';
+  h+='<section class="card"><div class="head"><h3>چه دارم</h3><button class="pen" data-a="edit" data-v="haves" aria-label="ویرایش">✎</button></div>'+ul(P.imag.haves.map(function(x){return x.text}))+'</section>';
+  h+='<section class="card"><div class="head"><h3>تجربه‌ها</h3><button class="pen" data-a="edit" data-v="exps" aria-label="ویرایش">✎</button></div>'+ul(P.imag.exps)+'</section>';
+  h+='<section class="card"><div class="head"><h3>چرخ زندگی در '+fa(P.horizon)+'</h3><button class="pen" data-a="edit" data-v="wheelFuture" aria-label="ویرایش">✎</button></div>'+radar(fillW(P.sci.wheelNow),fillW(P.imag.wheelFuture))+'</section></div>';
+  return h;
+}
+function ul(a){a=a.filter(Boolean);return a.length?'<ul style="margin:0;padding-inline-start:18px">'+a.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>':'<p class="muted small" style="margin:0">خالی</p>'}
+
+/* ---------- PATH (commitment) ---------- */
+var PATH_D='M955,262 C880,262 800,318 690,342 C590,362 520,330 470,290 C420,250 380,226 320,204 C255,180 215,160 170,128 C130,100 105,82 82,66';
+function overall(){var t=0,d=0;P.com.stations.forEach(function(s){s.items.forEach(function(x){t++;if(x.done)d++})});return t?d/t:0}
+function vPath(){
+  var start=new Date(P.startedAt).getTime(),end=new Date(P.horizon+'-12-31').getTime(),tt=Math.max(0,Math.min(1,(Date.now()-start)/(end-start)));
+  var nH=P.com.habits.length,hab=nH?lastDays(30,function(D){return D?P.com.habits.filter(function(x){return habitDone(D,x)}).length:0}).reduce(function(a,b){return a+b},0)/(30*nH):0;
+  var evs=[];Object.keys(LOG).forEach(function(m){evs=evs.concat(LOG[m].events)});evs.sort(function(a,b){return a.date<b.date?1:-1});
+  var hard=evs.filter(function(e){return e.kind==='hard'}).length;
+  var h='<div class="map desk" id="map"></div><section class="card mob">'+vtrail()+'</section>';
+  h+='<div class="tiles"><div class="tile"><div class="v num">'+fa(Math.round(overall()*100))+'٪</div><div class="l">تعهدهای ایستگاه‌ها</div><div class="bar"><i style="width:'+overall()*100+'%;background:var(--good)"></i></div></div><div class="tile"><div class="v num">'+fa(Math.round(tt*100))+'٪</div><div class="l">زمان سپری‌شده تا '+fa(P.horizon)+'</div><div class="bar"><i style="width:'+tt*100+'%;background:var(--muted)"></i></div></div><div class="tile"><div class="v num">'+fa(Math.round(hab*100))+'٪</div><div class="l">عادت‌های کامل در ۳۰ روز</div><div class="bar"><i style="width:'+hab*100+'%;background:var(--sci)"></i></div></div><div class="tile"><div class="v num">'+fa(hard)+'</div><div class="l">سختی که از آن عبور کردی</div></div></div>';
+  h+='<section class="card"><div class="head"><h3>ایستگاه‌ها</h3><button class="pen" data-a="edit" data-v="stations" aria-label="ویرایش ایستگاه‌ها">✎</button></div>'+P.com.stations.map(function(s,i){var p=s.items.length?s.items.filter(function(x){return x.done}).length/s.items.length:0;return '<div class="strow" data-a="board" data-i="'+i+'" role="button" tabindex="0"><div><b>'+esc(s.label)+'</b><div class="muted small">'+fa(s.items.length)+' هدف · '+(daysTo(s.due)>0?fa(daysTo(s.due))+' روز':'موعد گذشته')+'</div></div><div class="bar"><i style="width:'+p*100+'%;background:'+(p>=1?'var(--good)':'var(--commit)')+'"></i></div><span class="num small">'+fa(Math.round(p*100))+'٪</span></div>'}).join('')+'</section>';
+  h+='<div class="grid2"><section class="card"><div class="head"><h3>سنگ‌ها و راه عبور</h3><button class="pen" data-a="edit" data-v="stones" aria-label="ویرایش">✎</button></div>'+(P.com.stones.map(function(s,i){return '<div class="ev" data-a="stone" data-i="'+i+'" role="button" tabindex="0" style="cursor:pointer"><p><b>'+esc(s.text)+'</b><br><span class="muted small">'+(s.way?'← '+esc(s.way):'راه عبور را بنویس')+'</span></p></div>'}).join('')||'<p class="muted small">خالی</p>')+'</section>';
+  h+='<section class="card"><div class="head"><h3>قوانین</h3><button class="pen" data-a="edit" data-v="laws" aria-label="ویرایش">✎</button></div><ol style="margin:0;padding-inline-start:20px">'+activeLaws().map(function(l){return '<li>'+esc(l.t)+'</li>'}).join('')+'</ol><div class="head" style="margin-top:14px"><h3>کارهایی که انجام نمی‌دهم</h3><button class="pen" data-a="edit" data-v="notDo" aria-label="ویرایش">✎</button></div>'+ul(P.com.notDo)+'</section></div>';
+  h+='<div class="grid2"><section class="card"><div class="head"><h3>عادت‌ها و هدف روزانه</h3><button class="pen" data-a="edit" data-v="habitTargets" aria-label="ویرایش">✎</button></div>'+ul(P.com.habits.map(function(x){return x.name+' · '+fnum(+x.target||1)+' '+x.unit}))+'</section>';
+  h+='<section class="card"><div class="head"><h3>دفتر این ماه</h3><button class="btn sm" data-a="review">بازبینی هفتگی</button></div>'+(evs.slice(0,8).map(function(e){var K=EVK[e.kind]||EVK.win;return '<div class="ev"><span class="tag" style="color:'+K.c+'">'+K.n+'</span><p style="white-space:pre-wrap">'+esc(e.text)+'<br><span class="muted small">'+gdate(e.date)+'</span></p></div>'}).join('')||'<p class="muted small" style="margin:0">از صفحه امروز سختی، پیروزی یا تجربه‌ات را ثبت کن.</p>')+'</section></div>';
+  h+='<section class="card"><div class="row"><div style="flex:1"><b>مرور کل پرسش‌ها</b><div class="muted small">همه پرسش‌ها را از اول مرور کن؛ پاسخ‌ها حفظ می‌شوند.</div></div><button class="btn sm" data-a="restart">مرور از اول</button></div></section>';
+  h+=backupCard();
+  return h;
+}
+function vtrail(){
+  var S=P.com.stations,ni=nextSt(),st=P.com.stones,n=S.length,h='<div class="vtrail">';
+  var gaps=n;var per=function(g){return st.filter(function(_,k){return Math.floor(k*gaps/Math.max(1,st.length))===g})};
+  h+='<div class="vt-row"><div class="vt-node" style="border-color:#f3c35a;background:#1d2747;color:#f3c35a">★</div><div style="padding-top:8px"><b style="color:#f3c35a">ستاره قطبی</b><div class="muted small">'+esc(P.imag.northStar)+'</div></div></div>';
+  for(var i=n-1;i>=0;i--){var s=S[i],p=s.items.length?s.items.filter(function(x){return x.done}).length/s.items.length:0,done=p>=1&&s.items.length;
+    h+='<div class="vt-row'+(done?' done':'')+(i===ni?' next':'')+'"><div class="vt-node">'+(done?'✓':fa(i+1))+'</div><div class="vt-card" data-a="board" data-i="'+i+'" role="button" tabindex="0"><div class="row"><b style="flex:1">'+esc(s.label)+(i===n-1?' · قله':'')+'</b><span class="num small muted">'+fa(Math.round(p*100))+'٪</span></div><div class="bar"><i style="width:'+p*100+'%;background:'+(done?'var(--good)':'var(--commit)')+'"></i></div><div class="muted small">'+fa(s.items.length)+' هدف · '+(daysTo(s.due)>0?fa(daysTo(s.due))+' روز مانده':'موعد گذشته')+'</div></div></div>';
+    var sg=per(i);if(sg.length||i===ni)h+='<div class="vt-row'+(i<ni?' done':'')+'"><div></div><div style="display:grid;gap:6px">'+(i===ni?'<span class="vt-me">● تو اینجایی</span>':'')+sg.map(function(x){var k=st.indexOf(x);return '<button class="vt-stone" data-a="stone" data-i="'+k+'"><svg width="18" height="14" viewBox="0 0 22 16" aria-hidden="true"><path d="M1 15 l5-11 8-3 7 6 1 8Z" fill="#2c3653" stroke="#ee7a4c"/></svg>'+esc(x.text)+'</button>'}).join('')+'</div></div>'}
+  h+='<div class="vt-row"><div class="vt-node" style="border-color:#4cc0b6;color:#4cc0b6">●</div><div style="padding-top:8px"><b style="color:#4cc0b6">شروع</b><div class="muted small">'+gdate(P.startedAt)+'</div></div></div>';
+  return h+'</div>';
+}
+function drawMap(){
+  var host=$('#map');if(!host)return;var W=1000,H=420,stars='',seed=7;function rnd(){seed=(seed*9301+49297)%233280;return seed/233280}
+  for(var k=0;k<60;k++)stars+='<circle cx="'+(rnd()*W).toFixed(0)+'" cy="'+(rnd()*190).toFixed(0)+'" r="'+(rnd()*1.3+.3).toFixed(2)+'" fill="#cfd8ee" opacity="'+(rnd()*.6+.2).toFixed(2)+'"/>';
+  var terrain='M1000,272 L955,262 '+PATH_D.slice(PATH_D.indexOf('C'))+' L55,92 L25,130 L0,150 L0,'+H+' L1000,'+H+'Z';
+  host.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="مسیر از امروز تا قله"><defs><linearGradient id="ter" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#123b3c"/><stop offset=".5" stop-color="#3a2219"/><stop offset="1" stop-color="#2b2350"/></linearGradient><linearGradient id="trail" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#4cc0b6"/><stop offset=".5" stop-color="#ee7a4c"/><stop offset="1" stop-color="#a68cf0"/></linearGradient><radialGradient id="nsg"><stop offset="0" stop-color="#fff6d6"/><stop offset=".3" stop-color="#f3c35a" stop-opacity=".6"/><stop offset="1" stop-color="#f3c35a" stop-opacity="0"/></radialGradient></defs>'+stars+
+   '<g class="pulse"><circle cx="150" cy="34" r="30" fill="url(#nsg)"/></g><path d="M150 14 L153 31 L170 34 L153 37 L150 54 L147 37 L130 34 L147 31Z" fill="#f3c35a"/><path d="'+terrain+'" fill="url(#ter)" opacity=".9"/><path d="'+PATH_D+'" fill="none" stroke="#3b4669" stroke-width="5" stroke-dasharray="2 9" stroke-linecap="round"/><path id="trailDone" d="'+PATH_D+'" fill="none" stroke="url(#trail)" stroke-width="5" stroke-linecap="round"/><g id="g_st"></g><g id="g_ms"></g><g id="g_me"></g>'+
+   '<text x="900" y="400" text-anchor="middle" fill="#4cc0b6" font-size="13" font-weight="700">امروز · علم</text><text x="560" y="400" text-anchor="middle" fill="#ee7a4c" font-size="13" font-weight="700">مسیر · تعهد</text><text x="200" y="400" text-anchor="middle" fill="#a68cf0" font-size="13" font-weight="700">قله · خیال</text></svg>';
+  var p=$('#trailDone'),L=p.getTotalLength(),pt=function(t){return p.getPointAtLength(L*Math.max(0,Math.min(1,t)))};
+  var S=P.com.stations,n=S.length,tOf=function(i){return (i+1)/n};
+  var tp=0;for(var i=0;i<n;i++){var s=S[i],pr=s.items.length?s.items.filter(function(x){return x.done}).length/s.items.length:0,prev=i?tOf(i-1):0;tp=prev+(tOf(i)-prev)*pr;if(pr<1)break}
+  p.setAttribute('stroke-dasharray',(L*tp).toFixed(1)+' '+L.toFixed(1));
+  var gs='';P.com.stones.forEach(function(s,i){var q=pt((i+.6)/(P.com.stones.length+.6)*0.92),o=i%2?16:-2;gs+='<g class="stone" data-a="stone" data-i="'+i+'" tabindex="0" role="button" aria-label="'+esc(s.text)+'"><title>'+esc(s.text)+'</title><path d="M'+(q.x-10)+','+(q.y+o+9)+' l5,-10 l8,-3 l7,6 l1,8 Z" fill="#2c3653" stroke="#ee7a4c" stroke-opacity=".6"/></g>'});
+  $('#g_st').innerHTML=gs;
+  var gm='';S.forEach(function(s,i){var q=pt(tOf(i)),pr=s.items.length?s.items.filter(function(x){return x.done}).length/s.items.length:0,ly=i===n-1?q.y-24:q.y+30;
+    gm+='<g class="ms-dot" data-a="board" data-i="'+i+'" tabindex="0" role="button" aria-label="تابلوی '+esc(s.label)+'"><circle cx="'+q.x+'" cy="'+q.y+'" r="11" fill="'+(pr>=1?'#5cc98a':'#0d1529')+'" stroke="'+(pr>=1?'#5cc98a':'#cfd8ee')+'" stroke-width="2"/>'+(pr>0&&pr<1?'<circle cx="'+q.x+'" cy="'+q.y+'" r="5" fill="#ee7a4c"/>':'')+'<text x="'+q.x+'" y="'+ly+'" text-anchor="middle" fill="#eaeef6" font-size="12.5" font-weight="700">'+esc(s.label)+'</text></g>'});
+  $('#g_ms').innerHTML=gm;
+  var a=pt(tp);$('#g_me').innerHTML='<line x1="'+a.x+'" y1="'+a.y+'" x2="150" y2="34" stroke="#f3c35a" stroke-opacity=".3" stroke-dasharray="3 6"/><circle cx="'+a.x+'" cy="'+(a.y-20)+'" r="9" fill="#f3c35a"/><rect x="'+(a.x-34)+'" y="'+(a.y-56)+'" width="68" height="20" rx="10" fill="#f3c35a"/><text x="'+a.x+'" y="'+(a.y-42)+'" text-anchor="middle" fill="#1a1405" font-size="11.5" font-weight="700">تو اینجایی</text>';
+}
+/* board */
+function renderBoard(){
+  var host=$('#boardHost');if(!host)return;if(boardI==null){host.innerHTML='';return}
+  var S=P.com.stations,i=boardI,s=S[i],last=i===S.length-1,p=s.items.length?s.items.filter(function(x){return x.done}).length/s.items.length:0;
+  s.items.forEach(function(x){if(x.ph)loadPhoto(x.ph)});
+  host.innerHTML='<div class="board-ov" role="dialog" aria-modal="true" aria-label="تابلوی '+esc(s.label)+'"><div class="board"><div class="row"><button class="btn sm" data-a="boardClose">بستن</button><span class="spacer"></span><div class="pager">'+S.map(function(x,j){return '<button class="'+(j===i?'on':'')+'" data-a="board" data-i="'+j+'">'+esc(x.label)+'</button>'}).join('')+'</div></div>'+
+   '<div><div class="small" style="color:'+(last?'var(--imag)':'var(--star)')+';font-weight:700">'+(last?'تابلوی آرزوها':'ایستگاه '+fa(i+1))+'</div><div style="font-size:26px;font-weight:900">'+esc(s.label)+'</div><div class="muted small num">'+fa(s.items.filter(function(x){return x.done}).length)+' از '+fa(s.items.length)+' · '+(daysTo(s.due)>0?fa(daysTo(s.due))+' روز مانده':'موعد گذشته')+'</div><div class="bar" style="margin-top:8px;max-width:320px"><i style="width:'+p*100+'%;background:'+(p>=1?'var(--good)':'var(--commit)')+'"></i></div></div>'+
+   '<div class="cards">'+s.items.map(function(x,j){var src=x.ph&&PH[x.ph];return '<div class="vcard'+(x.done?' done':'')+'"><label class="vimg" title="گذاشتن عکس">'+(src?'<img src="'+esc(src)+'" alt="'+esc(x.text)+'">':art(x.text))+'<span class="ph">'+(src?'تعویض عکس':'+ عکس خودت')+'</span><input type="file" accept="image/*" data-a="photo" data-i="'+i+'" data-j="'+j+'" aria-label="عکس برای '+esc(x.text)+'"></label><div class="vbody"><p>'+esc(x.text)+'</p><div class="vact"><label><input type="checkbox" data-a="stItem" data-i="'+i+'" data-j="'+j+'"'+(x.done?' checked':'')+'>انجام شد</label><span class="spacer"></span><button class="pen" data-a="itemEdit" data-i="'+i+'" data-j="'+j+'" aria-label="ویرایش">✎</button></div></div></div>'}).join('')+
+   '<button class="vcard" data-a="itemAdd" data-i="'+i+'" style="min-height:180px;display:grid;place-items:center;color:var(--muted);border-style:dashed">+ افزودن به این تابلو</button></div></div></div>';
+}
+function shrink(file,max,q){return new Promise(function(res,rej){var u=URL.createObjectURL(file),im=new Image();im.onload=function(){var s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',q))};im.onerror=rej;im.src=u})}
+
+/* modal */
+function modal(title,fields,obj,onSave,onDel,intro){
+  var ov=document.createElement('div');ov.className='ov';
+  ov.innerHTML='<form class="modal"><h3>'+esc(title)+'</h3>'+(intro||'')+fields.map(function(f,i){return '<label for="m'+i+'">'+f[1]+(f[2]==='area'?'<textarea id="m'+i+'" style="min-height:100px">'+esc(obj[f[0]]||'')+'</textarea>':f[2]==='select'?'<select id="m'+i+'">'+Object.keys(f[3]).map(function(k){return '<option value="'+k+'"'+(obj[f[0]]===k?' selected':'')+'>'+f[3][k]+'</option>'}).join('')+'</select>':'<input type="text" id="m'+i+'" value="'+esc(obj[f[0]]||'')+'">')+'</label>'}).join('')+'<div class="row">'+(onDel?'<button type="button" class="btn" id="mdel" style="color:var(--bad)">حذف</button>':'')+'<span class="spacer"></span><button type="button" class="btn" id="mc">انصراف</button><button class="btn pri">ذخیره</button></div></form>';
+  document.body.appendChild(ov);var f0=ov.querySelector('input,textarea');if(f0)f0.focus();
+  ov.addEventListener('click',function(e){e.stopPropagation();if(e.target===ov)ov.remove()});
+  ov.addEventListener('keydown',function(e){e.stopPropagation();if(e.key==='Escape')ov.remove()});
+  ov.querySelector('#mc').onclick=function(){ov.remove()};
+  if(onDel){var arm=false;ov.querySelector('#mdel').onclick=function(){if(!arm){arm=true;this.textContent='مطمئنی؟';return}onDel();ov.remove()}}
+  ov.querySelector('form').onsubmit=function(e){e.preventDefault();var o={};fields.forEach(function(f,i){o[f[0]]=ov.querySelector('#m'+i).value.trim()});onSave(o);ov.remove()};
+}
+function addEvent(kind,text){var m=month(ym());m.events.push({id:uid(),date:today(),kind:kind,text:text});saveMonth(ym())}
+function reviewModal(){
+  var qs=['این هفته چه چیزی جلو رفت؟','چه چیزی مانع شد؟','وقتم صرف اولویت‌های اصلی شد؟','هفته بعد مهم‌ترین کار چیست؟'];
+  modal('بازبینی هفتگی',qs.map(function(q,i){return ['q'+i,q,'area']}),{},function(o){var t=qs.map(function(q,i){return o['q'+i]?q+' '+o['q'+i]:''}).filter(Boolean).join('\n');if(!t){toast('چیزی ننوشتی.');return}addEvent('review',t);render();toast('بازبینی ثبت شد.')});
+}
+
+/* ================= voice (dictation) ================= */
+var DICT=null,micT=null,micState='idle',noLang=false;
+var MICSVG='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+function addMics(){
+  if(!DICT)return;var hint=$('#micHint');if(hint)hint.hidden=false;
+  var q=$('#q');if(!q)return;
+  q.querySelectorAll('textarea[id],input[type=text][id]').forEach(function(el){
+    if(el.dataset.mic||el.id==='f_sign')return;el.dataset.mic='1';
+    var w=document.createElement('span');w.className='micwrap'+(el.tagName==='TEXTAREA'?' ta':'');el.parentNode.insertBefore(w,el);w.appendChild(el);
+    w.insertAdjacentHTML('beforeend','<button type="button" class="mic" data-a="mic" data-for="'+el.id+'" aria-label="گفتن به‌جای تایپ" title="گفتن به‌جای تایپ">'+MICSVG+'</button>');
+  });
+  if(!$('#micLive')){var foot=q.querySelector('.wz-foot');var d=document.createElement('div');d.id='micLive';d.className='mic-live';d.setAttribute('aria-live','polite');if(foot)q.insertBefore(d,foot);else q.appendChild(d)}
+  micUI();
+}
+function micUI(){document.querySelectorAll('.mic').forEach(function(b){var on=micState!=='idle'&&b.dataset.for===micT;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.title=on?'توقف':'گفتن به‌جای تایپ'});var lv=$('#micLive');if(lv&&micState==='idle')lv.textContent=''}
+function micClick(id){
+  if(micState!=='idle'&&micT===id){DICT.stop().catch(function(){});return}
+  micT=id;var el=document.getElementById(id);if(el)el.focus();
+  if(micState!=='idle'){micUI();return}
+  DICT.start(noLang?undefined:{language:'fa'}).catch(function(err){var c=err&&err.code;
+    if(c==='unavailable'&&!noLang){noLang=true;toast('دوباره میکروفون را بزن تا با زبان پیش‌فرض گوش بدهم.')}
+    else if(c==='not_granted')toast('اجازه میکروفون داده نشد؛ می‌توانی تایپ کنی.');
+    else if(c==='rate_limited')toast('کمی بعد دوباره امتحان کن.');
+    else if(c&&c!=='stopped'&&c!=='dismissed')toast('شنیدن ممکن نشد؛ می‌توانی تایپ کنی.')});
+}
+function initDict(d){DICT=d;if(!d)return;
+  d.onFinal(function(e){var el=micT&&document.getElementById(micT);if(!el)return;var t=e.text||'';if(!el.value.trim())t=t.replace(/^\s+/,'');el.value+=t;el.dispatchEvent(new Event('input',{bubbles:true}));var lv=$('#micLive');if(lv)lv.textContent='در حال شنیدن…'});
+  d.onPartial(function(e){var lv=$('#micLive');if(lv&&micState!=='idle')lv.textContent=e.text?'… '+e.text:'در حال شنیدن…'});
+  d.onState(function(e){micState=e.state;if(e.state==='listening'){var lv=$('#micLive');if(lv&&!lv.textContent)lv.textContent='در حال شنیدن… حرف بزن'}micUI();if(e.state==='idle'&&e.reason==='unavailable'&&noLang){DICT=null;document.querySelectorAll('.mic').forEach(function(b){b.remove()})}});
+  addMics();
+}
+
+/* ================= events ================= */
+function render(){
+  var root=$('#root');
+  if(!P){root.innerHTML='<div class="loading">در حال باز کردن ناوبر…</div>';return}
+  if(showIntro()){root.innerHTML=(P.done?app():'')+introHTML();return}
+  root.innerHTML=(P.done&&editStep==null)?app():wizard();
+  if(P.done&&editStep==null&&view==='path'&&!matchMedia('(max-width:640px)').matches)drawMap();
+  if(boardI!=null)renderBoard();
+  if(!P.done||editStep!=null){showAI();addMics()}
+}
+function snapshotWheel(){var H=P.sci.wheelHist=P.sci.wheelHist||[],v=fillW(P.sci.wheelNow),t=today();if(H.length&&H[H.length-1].date===t)H[H.length-1].vals=v;else H.push({date:t,vals:v})}
+function afterStepEdit(id){if(id==='stations'||id==='haves'||id==='builds'){ensureStations();buildSummit()}if(id==='wheelNow')snapshotWheel();if(id==='habits'||id==='habitTargets')normHabits();if(id==='valNarrow')syncRank();if(id==='valLive')snapshotLive()}
+function normHabits(){P.com.habits.forEach(function(h){if(!h.unit||!h.target){var d=habitDefaults(h.name);h.unit=h.unit||d.unit;h.target=h.target||d.target}})}
+function onClick(e){
+  var b=e.target.closest('[data-a]');if(!b||b.disabled)return;var a=b.dataset.a,i=+b.dataset.i;
+  switch(a){
+   case 'mic':if(DICT)micClick(b.dataset.for);break;
+   case 'introNext':introGo(1);break;
+   case 'introPrev':introGo(-1);break;
+   case 'introSkip':introDone();break;
+   case 'help':introOpen=true;introI=0;render();break;
+   case 'next':goStep(1);break;
+   case 'back':goStep(-1);break;
+   case 'pause':capture();savePlan();toast('ذخیره شد. هر وقت برگردی، از همین‌جا ادامه می‌دهی.');break;
+   case 'editDone':if(DICT&&micState!=='idle'){DICT.stop().catch(function(){}).then(function(){b.click()});break}capture();afterStepEdit(STEPS[editStep].id);editStep=null;runAct=null;vsReview=false;savePlan();render();window.scrollTo(0,0);break;
+   case 'horizon':P.horizon=+b.dataset.v;savePlan();render();break;
+   case 'bizAdd':var bi=$('#add_biz');if(bi.value.trim()){P.sci.biz.push({id:uid(),name:bi.value.trim(),hours:0});savePlan();render();$('#add_biz').focus()}break;
+   case 'bizDel':P.sci.biz.splice(i,1);savePlan();render();break;
+   case 'ladd':var k=b.dataset.k,inp=$('#add_'+k);if(inp&&inp.value.trim()){var L=getList(k);L.push(k==='haves'?{id:uid(),text:inp.value.trim()}:k==='facts'?{id:uid(),text:inp.value.trim()}:inp.value.trim());savePlan();render();var n=$('#add_'+k);if(n)n.focus()}break;
+   case 'ldel':getList(b.dataset.k).splice(i,1);savePlan();render();break;
+   case 'bacon':P.sci.facts[i].type=b.dataset.v;baconI=null;savePlan();render();break;
+   case 'reBacon':delete P.sci.facts[i].type;baconI=i;render();break;
+   case 'enterSky':musicStart();goStep(1);break;
+   case 'music':AU.on?musicStop():musicStart();break;
+   case 'exp':var v=b.dataset.v,E=P.imag.exps,x=E.indexOf(v);x>=0?E.splice(x,1):E.push(v);savePlan();render();break;
+   case 'expAdd':var ei=$('#add_exp');if(ei.value.trim()){P.imag.exps.push(ei.value.trim());savePlan();render()}break;
+   case 'stone':if(P.done&&editStep==null){var s=P.com.stones[i];modal(s.text,[['way','راه عبور','area']],s,function(o){s.way=o.way;savePlan();render()});break}
+     var sv=b.dataset.v,SS=P.com.stones,si=SS.findIndex(function(s){return s.text===sv});si>=0?SS.splice(si,1):SS.push({text:sv,way:''});savePlan();render();break;
+   case 'stoneAdd':var sti=$('#add_stone');if(sti.value.trim()){P.com.stones.push({text:sti.value.trim(),way:''});savePlan();render()}break;
+   case 'habit':var hvn=b.dataset.v,HH=P.com.habits,hi=HH.findIndex(function(h){return h.name===hvn});if(hi>=0)HH.splice(hi,1);else{if(HH.length>=5){toast('پنج عادت کافی است. کمتر، اما هر روز.');return}var dd0=habitDefaults(hvn);HH.push({id:uid(),name:hvn,unit:dd0.unit,target:dd0.target})}savePlan();render();break;
+   case 'habitAdd':var hai=$('#add_habit');if(hai.value.trim()){if(P.com.habits.length>=5){toast('پنج عادت کافی است.');return}var dd1=habitDefaults(hai.value.trim());P.com.habits.push({id:uid(),name:hai.value.trim(),unit:dd1.unit,target:dd1.target});savePlan();render()}break;
+   case 'law':P.com.laws[i].on=!P.com.laws[i].on;savePlan();render();break;
+   case 'finish':P.done=true;view='today';normHabits();savePlan();if(AU.on)musicStop();render();window.scrollTo(0,0);break;
+   case 'aiNS':aiNS();break;
+   case 'backup':exportBackup();break;
+   // ---- values
+   case 'valRun':runAct='val';editStep=stepIdx('valIntro');vsReview=false;render();window.scrollTo(0,0);break;
+   case 'runNext':if(DICT&&micState!=='idle'){DICT.stop().catch(function(){}).then(function(){b.click()});break}
+     var rid=STEPS[editStep].id;capture();if(!validateId(rid))return;afterStepEdit(rid);vsReview=false;
+     var rnx=STEPS[editStep+1];if(!rnx||rnx.act!==runAct){editStep=null;runAct=null;view='values'}else editStep++;
+     savePlan();render();window.scrollTo(0,0);setTimeout(focusFirst,60);break;
+   case 'runBack':capture();afterStepEdit(STEPS[editStep].id);editStep--;vsReview=false;savePlan();render();window.scrollTo(0,0);break;
+   case 'vsRate':P.val.sort[b.dataset.k]=+b.dataset.v;P.val.sortLog.push(b.dataset.k);savePlan();render();break;
+   case 'vsUndo':var lk=P.val.sortLog.pop();if(lk!=null)delete P.val.sort[lk];vsReview=false;savePlan();render();break;
+   case 'vsDone':vsReview=true;render();break;
+   case 'vsResume':vsReview=false;render();break;
+   case 'vsCycle':var cs=P.val.sort,ck=b.dataset.k;cs[ck]=cs[ck]===2?1:cs[ck]===1?0:2;savePlan();render();break;
+   case 'vsAdd':var vai=$('#add_val');if(vai&&vai.value.trim()){var nk='c_'+uid();P.val.custom.push({k:nk,n:vai.value.trim(),d:''});P.val.sort[nk]=2;savePlan();render();var va2=$('#add_val');if(va2)va2.focus()}break;
+   case 'vtop':var T5=P.val.top,tk=b.dataset.k,tx=T5.indexOf(tk);if(tx>=0)T5.splice(tx,1);else{if(T5.length>=5){toast('پنج تا کافی است. کمتر، اما روشن‌تر.');return}T5.push(tk)}savePlan();render();break;
+   case 'duel':var DV2=P.val,dk=pkey(b.dataset.w,b.dataset.l);DV2.duels[dk]=b.dataset.w;DV2.duelLog.push(dk);if(duelsDone())rankFromDuels();savePlan();render();break;
+   case 'vdUndo':var lp=P.val.duelLog.pop();if(lp)delete P.val.duels[lp];savePlan();render();break;
+   case 'vdReset':P.val.duels={};P.val.duelLog=[];savePlan();render();break;
+   case 'vrUp':case 'vrDown':var RR=P.val.rank,to=a==='vrUp'?i-1:i+1;if(to<0||to>=RR.length)return;var tmp=RR[i];RR[i]=RR[to];RR[to]=tmp;savePlan();render();break;
+   case 'dfS':var sk=b.dataset.k,sv2=+b.dataset.v;if(DF.s[sk]===sv2)delete DF.s[sk];else DF.s[sk]=sv2;render();break;
+   case 'dfDir':var dvv=+b.dataset.v;DF.dir=DF.dir===dvv?null:dvv;render();break;
+   case 'dfSeen':var sn=b.dataset.v==='1';DF.seen=DF.seen===sn?null:sn;render();break;
+   case 'dfSave':if(!DF.text.trim()){toast('اول بنویس درباره چه تصمیمی است.');var dft=$('#df_text');if(dft)dft.focus();return}var vr=dfVerdict();if(vr.k==='none'){toast('نسبتش را دست‌کم با یک ارزش مشخص کن.');return}
+     P.val.decisions.unshift({id:uid(),date:today(),text:DF.text.trim(),pct:vr.pct,v:vr.k,cost:DF.cost.trim()});DF=blankDF();savePlan();render();toast('در دفتر تصمیم‌ها ثبت شد.');break;
+   case 'dfClear':DF=blankDF();render();break;
+   case 'dDel':P.val.decisions.splice(i,1);savePlan();render();break;
+   case 'aiVals':aiVals();break;
+   case 'aiDefs':aiDefs();break;
+   case 'aiStones':aiStones();break;
+   // ---- app
+   case 'tab':view=b.dataset.v;if(view!=='future'&&AU.on)musicStop();render();window.scrollTo(0,0);break;
+   case 'dnav':var nd=shift(dv(),+b.dataset.v);if(nd>today()||nd<shift(today(),-7))return;DV=nd===today()?null:nd;render();break;
+   case 'hv':var D=dayGet(dv()),hid=b.dataset.h;D.h[hid]=Math.max(0,Math.round(((+D.h[hid]||0)+(+b.dataset.v))*10)/10);if(!D.h[hid])delete D.h[hid];saveDay(dv());render();break;
+   case 'hfull':var D1=dayGet(dv()),hb=P.com.habits.find(function(x){return x.id===b.dataset.h});if(hv(D1,hb.id)>=hb.target)delete D1.h[hb.id];else D1.h[hb.id]=+hb.target||1;saveDay(dv());render();break;
+   case 'hr':var D2=dayGet(dv()),bid=b.dataset.b;D2.w[bid]=Math.max(0,Math.min(16,(+D2.w[bid]||0)+(+b.dataset.v)));if(!D2.w[bid])delete D2.w[bid];saveDay(dv());render();break;
+   case 'mood':var D3=dayGet(dv()),mk=b.dataset.k,mv=+b.dataset.v;D3[mk]=D3[mk]===mv?0:mv;saveDay(dv());render();break;
+   case 'taskAdd':var ti=$('#taskIn');if(ti&&ti.value.trim()){var D4=dayGet(dv());if(D4.tasks.length>=3){toast('سه کار کافی است.');return}D4.tasks.push({id:uid(),text:ti.value.trim(),done:false});saveDay(dv());render();var t2=$('#taskIn');if(t2)t2.focus()}break;
+   case 'taskSug':var D5=dayGet(dv()),ss=+b.dataset.s,sj=+b.dataset.j,it0=P.com.stations[ss].items[sj];if(D5.tasks.length>=3)return;D5.tasks.push({id:uid(),text:it0.text,done:false,ref:{s:ss,id:it0.id}});saveDay(dv());render();break;
+   case 'taskCarry':var D6=dayGet(dv());if(D6.tasks.length>=3)return;D6.tasks.push({id:uid(),text:b.dataset.t,done:false});saveDay(dv());render();break;
+   case 'taskDel':dayGet(dv()).tasks.splice(i,1);saveDay(dv());render();break;
+   case 'ev':var kk=b.dataset.k,T={hard:['امروز سخت بود، ولی ماندم','چه چیزی سخت بود و چه چیزی نگهت داشت؟'],win:['ثبت پیروزی','چه چیزی به دست آمد؟'],exp:['تجربه زندگی','کجا رفتی یا چه تجربه‌ای داشتی؟ چه چیزی در تو تغییر داد؟']}[kk];
+     modal(T[0],[['t',T[1],'area']],{},function(o){if(!o.t&&kk!=='hard'){toast('چیزی ننوشتی.');return}addEvent(kk,o.t||'روز سخت، ولی ماندم.');render();toast(kk==='hard'?'یک قدم دیگر. همین است تعهد.':'ثبت شد.')});break;
+   case 'review':reviewModal();break;
+   case 'board':boardI=i;renderBoard();document.body.style.overflow='hidden';break;
+   case 'boardClose':boardI=null;renderBoard();document.body.style.overflow='';render();break;
+   case 'itemEdit':var it=P.com.stations[i].items[+b.dataset.j];modal('ویرایش',[['text','متن','area']],it,function(o){if(o.text)it.text=o.text;savePlan();renderBoard()},function(){P.com.stations[i].items.splice(+b.dataset.j,1);savePlan();renderBoard()});break;
+   case 'itemAdd':modal('افزودن به تابلو',[['text','هدف یا آرزو','area']],{},function(o){if(o.text){P.com.stations[i].items.push({id:uid(),text:o.text,done:false});savePlan();renderBoard()}});break;
+   case 'edit':editStep=stepIdx(b.dataset.v);baconI=null;render();window.scrollTo(0,0);break;
+   case 'restart':P.done=false;P.step=0;savePlan();render();break;
+   // ---- science dashboard
+   case 'remeasure':editStep=stepIdx('wheelNow');render();window.scrollTo(0,0);break;
+   case 'factEdit':if(e.target.closest('button'))return;var f=P.sci.facts[i],TO={};Object.keys(FTYPES).forEach(function(k){TO[k]=FTYPES[k].n});
+     modal('ویرایش',[['text','جمله','area'],['type','نوع','select',TO],['test','اگر فرضیه است: چطور آزمایشش می‌کنی؟']],{text:f.text,type:f.type||'fact',test:f.test||''},function(o){if(o.text)f.text=o.text;f.type=o.type;f.test=o.test;savePlan();render()},function(){P.sci.facts.splice(i,1);savePlan();render()});break;
+   case 'factAdd':var ft=b.dataset.v;modal('افزودن '+FTYPES[ft].n,[['text','جمله','area']].concat(ft==='hyp'?[['test','چطور آزمایشش می‌کنی؟']]:[]),{},function(o){if(o.text){P.sci.facts.push({id:uid(),text:o.text,type:ft,test:o.test||''});savePlan();render()}});break;
+   case 'hypOk':var f1=P.sci.facts[i];f1.type='fact';f1.status='confirmed';f1.confirmedAt=today();savePlan();render();toast('فرضیه تأیید شد و به واقعیت تبدیل شد.');break;
+   case 'hypNo':P.sci.facts[i].status='rejected';savePlan();render();toast('رد شد. این هم یک یافته است.');break;
+   case 'bizEdit':var bz=P.sci.biz[i];modal('ویرایش',[['name','نام'],['hours','ساعت برنامه‌ریزی‌شده در هفته']],{name:bz.name,hours:String(bz.hours||'')},function(o){if(o.name)bz.name=o.name;bz.hours=Math.max(0,parseFloat(String(o.hours).replace(/[۰-۹]/g,function(d){return FA.indexOf(d)}))||0);savePlan();render()},function(){P.sci.biz.splice(i,1);savePlan();render()});break;
+   case 'bizAdd2':modal('کسب‌وکار یا نقش جدید',[['name','نام'],['hours','ساعت در هفته']],{},function(o){if(o.name){P.sci.biz.push({id:uid(),name:o.name,hours:parseFloat(String(o.hours).replace(/[۰-۹]/g,function(d){return FA.indexOf(d)}))||0});savePlan();render()}});break;
+   case 'gapAdd':var gi=$('#add_gap');if(gi&&gi.value.trim()){(P.sci.gaps=P.sci.gaps||[]).push(gi.value.trim());savePlan();render()}break;
+   case 'gapDel':P.sci.gaps.splice(i,1);savePlan();render();break;
+  }
+}
+function onChange(e){
+  var t=e.target,a=t.dataset.a;
+  if(a==='bizName'){P.sci.biz[+t.dataset.i].name=t.value.trim();savePlan()}
+  if(a==='bizHours'){P.sci.biz[+t.dataset.i].hours=Math.max(0,+t.value||0);savePlan();render()}
+  if(a==='stItem'){var it=P.com.stations[+t.dataset.i].items[+t.dataset.j];it.done=t.checked;savePlan();if(t.checked)toast('یک قدم نزدیک‌تر به قله.');if(boardI!=null)renderBoard();render()}
+  if(a==='taskDone'){var D=dayGet(dv()),tk=D.tasks[+t.dataset.i];tk.done=t.checked;saveDay(dv());
+    if(t.checked&&tk.ref){var S=P.com.stations[tk.ref.s],si=S&&S.items.find(function(x){return x.id===tk.ref.id});if(si&&!si.done){modal('این کار تعهد ایستگاه را کامل کرد؟',[],{},function(){si.done=true;savePlan();render();toast('تعهد ایستگاه تیک خورد.')},null,'<p style="margin:0">«'+esc(si.text)+'» برای ایستگاه '+esc(S.label)+' است. اگر با این کار کامل شده، «ذخیره» را بزن.</p>')}}
+    render()}
+  if(a==='photo'){var f=t.files&&t.files[0];if(!f)return;var it2=P.com.stations[+t.dataset.i].items[+t.dataset.j];toast('در حال گذاشتن عکس…');
+    shrink(f,820,.74).then(function(src){var id=it2.ph||uid();it2.ph=id;PH[id]=src;writeDoc('ph-'+id,{src:src});savePlan();renderBoard()}).catch(function(){toast('این عکس خوانده نشد.')})}
+  if(a==='restore'){var rf=t.files&&t.files[0];t.value='';if(rf)restoreFile(rf);return}
+  if(a==='audioFile'){var af=t.files&&t.files[0];if(!af)return;if(AU.ctx&&AU.on){musicStop()}AU.file=new Audio(URL.createObjectURL(af));AU.file.loop=true;AU.file.volume=.7;musicStart()}
+  if(a==='hTarget'){var h=P.com.habits[+t.dataset.i];h.target=Math.max(.5,parseFloat(String(t.value).replace(/[۰-۹]/g,function(d){return FA.indexOf(d)}).replace('٫','.'))||h.target);savePlan()}
+  if(a==='dfYes'){DF.yes=+t.value;render();return}
+  if(a==='hUnit'){P.com.habits[+t.dataset.i].unit=t.value;savePlan()}
+  if(t.id==='note'){var D2=dayGet(dv());D2.note=t.value.trim();saveDay(dv())}
+}
+function onInput(e){
+  var t=e.target;
+  if(t.id==='df_text')DF.text=t.value;
+  if(t.id==='df_cost')DF.cost=t.value;
+  if(t.dataset.a==='dfYes'){var yv=$('#dfYv');if(yv)yv.textContent=fa(t.value)}
+  if(t.dataset.a==='vlive'){P.val.live[t.dataset.k]=+t.value;var vl=document.getElementById('vl_'+t.dataset.k);if(vl)vl.textContent=fa(t.value);var lw=vLow(),le=$('#vlLow');if(le&&lw)le.textContent=vInfo(lw).n;savePlan()}
+  if(t.dataset.a==='wheel'){var k=t.dataset.k,o=k==='wheelNow'?P.sci.wheelNow:P.imag.wheelFuture;o[t.dataset.w]=+t.value;$('#wv_'+t.dataset.w).textContent=fa(t.value);$('#radar').innerHTML=k==='wheelNow'?radar(fillW(P.sci.wheelNow)):radar(fillW(P.sci.wheelNow),fillW(P.imag.wheelFuture));savePlan()}
+}
+function onKey(e){
+  var t=e.target;
+  if(P&&(!P.done||editStep!=null)&&!document.querySelector('.ov')&&curStep().id==='valSort'&&t.tagName!=='INPUT'&&t.tagName!=='TEXTAREA'&&!e.metaKey&&!e.ctrlKey){var km={'1':2,'2':1,'3':0,'۱':2,'۲':1,'۳':0}[e.key];if(km!=null){var kb=document.querySelector('[data-a="vsRate"][data-v="'+km+'"]');if(kb){e.preventDefault();kb.click();return}}}
+  if(e.key==='Enter'&&t.dataset&&t.dataset.enter&&t.tagName==='INPUT'){e.preventDefault();var act=t.dataset.enter;if(act==='next'){goStep(1);return}var btn=document.querySelector('[data-a="'+act+'"]'+(t.dataset.k?'[data-k="'+t.dataset.k+'"]':''));if(btn)btn.click()}
+  if($('.intro')){if(e.key==='ArrowLeft'){introGo(1);return}if(e.key==='ArrowRight'){introGo(-1);return}if(e.key==='Escape'){introDone();return}}
+  if(e.key==='Escape'&&boardI!=null&&!document.querySelector('.ov')){boardI=null;renderBoard();document.body.style.overflow='';render()}
+  if((e.key==='Enter'||e.key===' ')&&t.getAttribute&&t.getAttribute('role')==='button'&&t.tagName!=='BUTTON'){e.preventDefault();t.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
+}
+/* ================= backup: export / import as a JSON file ================= */
+function getMeta(){try{return JSON.parse(localStorage.getItem('nv_meta'))||{}}catch(e){return {}}}
+function setMeta(k,v){var m=getMeta();m[k]=v;try{localStorage.setItem('nv_meta',JSON.stringify(m))}catch(e){}}
+function backupDue(){if(mode==='db'||!P.done)return false;var l=getMeta().lastBackup;return !l||daysTo(shift(l,14))<0}
+function backupLine(){var l=getMeta().lastBackup;return (mode==='db'?'داده‌هایت در فضای شخصی‌ات ذخیره می‌شود. ':'داده‌هایت فقط در همین مرورگر است. ')+'آخرین پشتیبان: '+(l?gdate(l):'هنوز نگرفته‌ای')}
+function backupCard(){return '<section class="card"><div class="head"><h3>پشتیبان داده‌ها</h3></div><p class="muted small" style="margin:0 0 10px">'+backupLine()+'. فایل پشتیبان همه برنامه، گزارش‌های روزانه، ارزش‌ها و عکس‌های تابلو را دارد. آن را جای امنی نگه دار و برای رفتن به دستگاه دیگر، همان‌جا «بازگرداندن» را بزن.</p><div class="row"><button class="btn sm pri" data-a="backup">دانلود پشتیبان</button><label class="btn sm" style="position:relative;cursor:pointer">بازگرداندن از فایل<input type="file" accept="application/json,.json" data-a="restore" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%" aria-label="بازگرداندن از فایل پشتیبان"></label></div></section>'}
+function backupData(){var d={};
+  if(mode!=='db'){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('nv_')===0&&k!=='nv_meta'){try{d[k.slice(3)]=JSON.parse(localStorage.getItem(k))}catch(e){}}}}catch(e){}}
+  d.plan=P;Object.keys(LOG).forEach(function(m){d['log-'+m]=LOG[m]});Object.keys(PH).forEach(function(id){if(PH[id])d['ph-'+id]={src:PH[id]}});
+  return {app:'navigator',format:1,exported:new Date().toISOString(),data:d}}
+function exportBackup(){
+  try{var b=new Blob([JSON.stringify(backupData())],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='navigator-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},5000);
+    setMeta('lastBackup',today());toast('فایل پشتیبان دانلود شد.');render()}catch(e){toast('دانلود ممکن نشد.')}}
+function restoreFile(file){var r=new FileReader();
+  r.onload=function(){var o;try{o=JSON.parse(r.result)}catch(e){o=null}
+    if(!o||o.app!=='navigator'||!o.data||!o.data.plan||!o.data.plan.sci){toast('این فایل پشتیبان ناوبر نیست.');return}
+    var when=o.exported?gdate(String(o.exported).slice(0,10)):'—',np=o.data.plan;
+    modal('بازگرداندن از فایل پشتیبان',[],{},function(){applyBackup(o.data)},null,'<p style="margin:0">فایل پشتیبان '+esc(when)+(np.name?' برای '+esc(np.name):'')+'. همه داده‌های فعلی در این مرورگر با محتوای این فایل جایگزین می‌شود. برای بازگرداندن، «ذخیره» را بزن.</p>')};
+  r.onerror=function(){toast('فایل خوانده نشد.')};r.readAsText(file)}
+function applyBackup(d){
+  if(mode!=='db'){try{var old=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('nv_')===0&&k!=='nv_meta')old.push(k)}old.forEach(function(k){localStorage.removeItem(k)})}catch(e){}}
+  Object.keys(d).forEach(function(k){if(/^(plan|log-\d{4}-\d{2}|ph-[a-z0-9]+)$/.test(k))writeDoc(k,d[k])});
+  toast('در حال بازگرداندن…');Promise.all(Object.keys(chains).map(function(k){return chains[k]})).then(function(){setTimeout(function(){location.reload()},400)})}
+
+/* ================= Claude helpers (optional) ================= */
+function showAI(){if(!sampleP)return;sampleP.then(function(s){if(!s)return;['aiNSb','aiStb','aiVb','aiVdb'].forEach(function(id){var b=$('#'+id);if(b)b.hidden=false})})}
+function askClaude(prompt,outId){
+  var out=$('#'+outId);if(!out||!sampleP)return;out.innerHTML='<div class="ai-box">در حال فکر کردن…</div>';
+  sampleP.then(function(sample){if(!sample)return;
+    sample(prompt,{modelTier:'default',onText:function(x){out.firstChild.textContent=x.text}}).then(function(r){out.firstChild.textContent=r.text}).catch(function(err){out.firstChild.textContent=err&&err.code==='rate_limited'?'الان ممکن نیست؛ کمی بعد امتحان کن.':'پاسخی نیامد.'})});
+}
+function ctx(){return 'افق: '+P.horizon+'\nکسب‌وکارها: '+P.sci.biz.map(function(b){return b.name}).join('، ')+'\nروز رویایی: '+P.imag.day+'\nهویت: '+P.imag.identity.join(' | ')+'\nساخته‌ها: '+Object.values(P.imag.builds).join(' | ')+'\nدارایی‌ها: '+P.imag.haves.map(function(h){return h.text}).join(' | ')+'\nتجربه‌ها: '+P.imag.exps.join('، ')+'\nواقعیت‌ها: '+P.sci.facts.map(function(f){return f.text}).join(' | ')+'\nمحدودیت: '+P.sci.limit+'\nارزش‌ها به ترتیب اهمیت: '+P.val.rank.map(function(k){return vInfo(k).n}).join('، ')}
+function aiNS(){capture();askClaude('بر اساس پاسخ‌های این فرد، سه پیشنهاد کوتاه (حداکثر ۱۴ کلمه) برای «ستاره قطبی» زندگی‌اش به فارسی بنویس؛ هرکدام در یک خط با شماره. الهام‌بخش، ساده، بدون کلیشه.\n\n'+ctx(),'aiNSo')}
+function aiStones(){askClaude('این فرد برای برنامه چندساله‌اش این سنگ‌ها را سر راه می‌بیند: '+P.com.stones.map(function(s){return s.text}).join('، ')+'.\nبا توجه به وضعیتش، دو یا سه سنگی که احتمالاً نمی‌بیند را به فارسی، هرکدام در یک خط کوتاه با یک دلیل، بنویس. صریح و محترمانه.\n\n'+ctx(),'aiSto')}
+
+function aiVals(){capture();askClaude('این فرد در حال کشف ارزش‌های شخصی‌اش است. بر اساس بازتاب‌هایش، پنج ارزش را که از پاسخ‌هایش پیداست از این فهرست انتخاب کن: '+VALS.map(function(x){return x[1]}).join('، ')+'.\nبرای هرکدام در یک خط به فارسی بنویس چرا، با اشاره به پاسخ خودش. اگر نشانه‌ای از «باید»های بیرونی یا ترس می‌بینی، محترمانه یادآوری کن.\n\n'+valCtx(),'aiVo')}
+function aiDefs(){capture();askClaude('برای هر یک از این ارزش‌ها به فارسی یک تعریف با فعل («یعنی من…») و یک رفتار مشخص و قابل مشاهده پیشنهاد بده که به زندگی این فرد بخورد. کوتاه، هر ارزش در دو خط.\nارزش‌ها: '+P.val.rank.map(function(k){return vInfo(k).n}).join('، ')+'\n\n'+valCtx()+'\n'+ctx(),'aiVdo')}
+
+/* ================= boot ================= */
+document.addEventListener('click',onClick);
+var wasMob=matchMedia('(max-width:640px)').matches;window.addEventListener('resize',function(){var m=matchMedia('(max-width:640px)').matches;if(m!==wasMob){wasMob=m;if(P&&P.done&&view==='path')render()}});
+document.addEventListener('change',onChange);
+document.addEventListener('input',onInput);
+document.addEventListener('keydown',onKey);
+function start(){
+  readDoc('plan').then(function(p){P=p||blankPlan();if(!P.com||!P.sci||!P.imag)P=blankPlan();
+    ensureVal();if((P.v||1)<2){if(!P.done){var ni=stepIdx(OLD_IDS[P.step]||'welcome');P.step=ni<0?0:ni}P.v=2}
+    P.sci.gaps=P.sci.gaps||[];P.sci.wheelHist=P.sci.wheelHist||[];P.sci.facts.forEach(function(f){if(!f.id)f.id=uid()});normHabits();
+    if(!P.sci.wheelHist.length&&Object.keys(P.sci.wheelNow).length)P.sci.wheelHist.push({date:P.startedAt,vals:fillW(P.sci.wheelNow)});
+    return loadMonths()}).then(function(){
+    if(!P.name&&window.__nm)P.name=window.__nm;render();setTimeout(focusFirst,80)});
+}
+var booted=false;
+function boot(){if(booted)return;booted=true;start()}
+try{
+  if(window.claude&&typeof window.claude.use==='function'){
+    var t=setTimeout(boot,10500);
+    sampleP=window.claude.use('sample').catch(function(){return null});
+    window.claude.use('dictation').then(initDict).catch(function(){});
+    Promise.all([window.claude.use('db'),window.claude.use('user')]).then(function(r){
+      db=r[0];var u=r[1];
+      if(!db||!u){clearTimeout(t);boot();return}
+      return Promise.all([u.id(),u.name()]).then(function(x){uidv=x[0];window.__nm=x[1]||'';if(db&&uidv)mode='db';clearTimeout(t);boot()});
+    }).catch(function(){clearTimeout(t);boot()});
+  }else boot();
+}catch(e){boot()}
+})();
+</script>
+</body>
+</html>
