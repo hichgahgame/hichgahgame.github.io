@@ -377,6 +377,11 @@ main{max-width:980px;margin:0 auto;padding:18px 16px 90px;display:grid;gap:16px}
 .dq>span{font-size:13.5px;color:var(--muted)}
 .dq input[type=range]{width:100%;accent-color:var(--star)}
 .nb{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--star);margin-inline-start:4px;vertical-align:middle}
+.btn.danger{color:var(--bad);border-color:rgba(225,102,94,.45)}
+.btn.danger:hover{background:rgba(225,102,94,.12);border-color:var(--bad)}
+.btn.danger.armed{background:var(--bad);color:#fff;border-color:var(--bad)}
+.undo{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;z-index:80;background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:6px 8px 6px 16px;display:flex;gap:8px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.35);max-width:calc(100% - 24px);font-size:14px}
+@media (max-width:640px){.undo{bottom:calc(76px + env(safe-area-inset-bottom))}}
 @media (max-width:520px){.duel{grid-template-columns:1fr}.vs-or{text-align:center}.dcard{min-height:0;padding:16px 12px}.tri button{padding:5px 7px}}
 
 </style>
@@ -460,6 +465,8 @@ var view='today',editStep=null,boardI=null,sampleP=null;
 var runAct=null,vsReview=false; // runAct: walking one act from the app (e.g. values)
 function blankDF(){return {text:'',s:{},dir:null,seen:null,yes:5,cost:''}}
 var DF=blankDF();       // decision filter draft
+var UNDO=null;          // {n, data}: snapshot taken just before a reset, for this visit only
+var ACTVIEW={sci:'sci',val:'values',imag:'future',com:'path'};
 
 /* ---------------- storage ---------------- */
 var chains={};
@@ -870,6 +877,7 @@ function vToday(){
   var VR=P.val.rank;if(VR.length){var vk=VR[(Math.floor(Date.now()/864e5)+1)%VR.length],vi=vInfo(vk),vd=P.val.defs[vk]||{};h+='<section class="card law" data-a="tab" data-v="values" role="button" tabindex="0" style="cursor:pointer"><div class="small" style="color:var(--star);font-weight:700">ارزش امروز</div><b>'+esc(vi.n)+'</b>'+(vd.m?'<div>'+esc(vd.m)+'</div>':'')+'<div class="muted small">'+(vd.b?'در عمل: '+esc(vd.b):'امروز یک کار کوچک در خدمت این ارزش انجام بده.')+'</div></section>'}
   if(backupDue())h+='<section class="card" style="border-color:rgba(232,181,75,.5)"><div class="row"><div style="flex:1"><b>از داده‌هایت پشتیبان بگیر</b><div class="muted small">'+backupLine()+'</div></div><button class="btn sm" data-a="backup">دانلود پشتیبان</button></div></section>';
   var laws=activeLaws();if(laws.length){var l=laws[Math.floor(Date.now()/864e5)%laws.length];h+='<section class="card law"><div class="small" style="color:var(--star);font-weight:700">قانون امروز</div><b>'+esc(l.t)+'</b>'+(l.b?'<div class="muted small">'+esc(l.b)+'</div>':'')+'</section>'}
+  h+=resetCard('today');
   return h;
 }
 
@@ -901,6 +909,7 @@ function vSci(){
   // resources & gaps
   h+='<div class="grid2"><section class="card"><div class="head"><h3>دارایی و محدودیت</h3><button class="pen" data-a="edit" data-v="resources" aria-label="ویرایش">✎</button></div><p style="margin:0"><b style="color:var(--good)">دارایی:</b> '+esc(P.sci.strength||'—')+'</p><p style="margin:6px 0 0"><b style="color:var(--bad)">محدودیت:</b> '+esc(P.sci.limit||'—')+'</p></section>';
   h+='<section class="card"><div class="head"><h3>داده‌هایی که هنوز نداری</h3></div>'+(P.sci.gaps||[]).map(function(g,i){return '<div class="ev"><p>'+esc(g)+'</p><button class="pen" data-a="gapDel" data-i="'+i+'" aria-label="حذف">✕</button></div>'}).join('')+'<div class="addrow" style="margin-top:6px"><input type="text" id="add_gap" placeholder="مثلاً: سود خالص ماهانه دقیق چقدر است؟" data-enter="gapAdd"><button class="btn" data-a="gapAdd">افزودن</button></div></section></div>';
+  h+=resetCard('sci');
   return h;
 }
 
@@ -943,6 +952,7 @@ function vValues(){
    '<div class="blk"><div class="bt">لحظه‌های اوج <button class="pen" data-a="edit" data-v="valPeak" aria-label="ویرایش">✎</button></div>'+ul(V.peaks)+(V.peakWhy?'<p class="muted small">'+esc(V.peakWhy)+'</p>':'')+'</div>'+
    '<div class="blk"><div class="bt">نشانه‌ها <button class="pen" data-a="edit" data-v="valSignals" aria-label="ویرایش">✎</button></div>'+ul([V.envy?'غبطه: '+V.envy:'',V.anger?'خشم: '+V.anger:'',V.enough?'اگر کافی بودم: '+V.enough:''])+'</div>'+
    '<div class="blk"><div class="bt">جشن ۸۰ سالگی <button class="pen" data-a="edit" data-v="valEulogy" aria-label="ویرایش">✎</button></div><p style="white-space:pre-wrap">'+esc(V.eulogy||'—')+'</p></div></div></section>';
+  h+=resetCard('values');
   return h;
 }
 
@@ -958,6 +968,7 @@ function vFuture(){
   h+='<section class="card"><div class="head"><h3>چه دارم</h3><button class="pen" data-a="edit" data-v="haves" aria-label="ویرایش">✎</button></div>'+ul(P.imag.haves.map(function(x){return x.text}))+'</section>';
   h+='<section class="card"><div class="head"><h3>تجربه‌ها</h3><button class="pen" data-a="edit" data-v="exps" aria-label="ویرایش">✎</button></div>'+ul(P.imag.exps)+'</section>';
   h+='<section class="card"><div class="head"><h3>چرخ زندگی در '+fa(P.horizon)+'</h3><button class="pen" data-a="edit" data-v="wheelFuture" aria-label="ویرایش">✎</button></div>'+radar(fillW(P.sci.wheelNow),fillW(P.imag.wheelFuture))+'</section></div>';
+  h+=resetCard('future');
   return h;
 }
 function ul(a){a=a.filter(Boolean);return a.length?'<ul style="margin:0;padding-inline-start:18px">'+a.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>':'<p class="muted small" style="margin:0">خالی</p>'}
@@ -978,6 +989,7 @@ function vPath(){
   h+='<div class="grid2"><section class="card"><div class="head"><h3>عادت‌ها و هدف روزانه</h3><button class="pen" data-a="edit" data-v="habitTargets" aria-label="ویرایش">✎</button></div>'+ul(P.com.habits.map(function(x){return x.name+' · '+fnum(+x.target||1)+' '+x.unit}))+'</section>';
   h+='<section class="card"><div class="head"><h3>دفتر این ماه</h3><button class="btn sm" data-a="review">بازبینی هفتگی</button></div>'+(evs.slice(0,8).map(function(e){var K=EVK[e.kind]||EVK.win;return '<div class="ev"><span class="tag" style="color:'+K.c+'">'+K.n+'</span><p style="white-space:pre-wrap">'+esc(e.text)+'<br><span class="muted small">'+gdate(e.date)+'</span></p></div>'}).join('')||'<p class="muted small" style="margin:0">از صفحه امروز سختی، پیروزی یا تجربه‌ات را ثبت کن.</p>')+'</section></div>';
   h+='<section class="card"><div class="row"><div style="flex:1"><b>مرور کل پرسش‌ها</b><div class="muted small">همه پرسش‌ها را از اول مرور کن؛ پاسخ‌ها حفظ می‌شوند.</div></div><button class="btn sm" data-a="restart">مرور از اول</button></div></section>';
+  h+=resetCard('path');
   h+=backupCard();
   return h;
 }
@@ -1074,11 +1086,15 @@ function initDict(d){DICT=d;if(!d)return;
 function render(){
   var root=$('#root');
   if(!P){root.innerHTML='<div class="loading">در حال باز کردن ناوبر…</div>';return}
-  if(showIntro()){root.innerHTML=(P.done?app():'')+introHTML();return}
+  if(showIntro()){root.innerHTML=(P.done?app():'')+introHTML();undoBar(root);return}
   root.innerHTML=(P.done&&editStep==null)?app():wizard();
   if(P.done&&editStep==null&&view==='path'&&!matchMedia('(max-width:640px)').matches)drawMap();
   if(boardI!=null)renderBoard();
   if(!P.done||editStep!=null){showAI();addMics()}
+  undoBar(root)
+}
+function undoBar(root){
+  if(UNDO){var ub=document.createElement('div');ub.className='undo';ub.setAttribute('role','status');ub.innerHTML='<span>«'+esc(UNDO.n)+'» پاک شد.</span><button class="btn sm" data-a="undoReset">برگرداندن</button><button class="pen" data-a="undoClose" aria-label="بستن">✕</button>';root.appendChild(ub)}
 }
 function snapshotWheel(){var H=P.sci.wheelHist=P.sci.wheelHist||[],v=fillW(P.sci.wheelNow),t=today();if(H.length&&H[H.length-1].date===t)H[H.length-1].vals=v;else H.push({date:t,vals:v})}
 function afterStepEdit(id){if(id==='stations'||id==='haves'||id==='builds'){ensureStations();buildSummit()}if(id==='wheelNow')snapshotWheel();if(id==='habits'||id==='habitTargets')normHabits();if(id==='valNarrow')syncRank();if(id==='valLive')snapshotLive()}
@@ -1115,11 +1131,14 @@ function onClick(e){
    case 'finish':P.done=true;view='today';normHabits();savePlan();if(AU.on)musicStop();render();window.scrollTo(0,0);break;
    case 'aiNS':aiNS();break;
    case 'backup':exportBackup();break;
+   case 'reset':confirmReset(b.dataset.v);break;
+   case 'undoReset':if(UNDO){var ud=UNDO.data;UNDO=null;applyBackup(ud)}break;
+   case 'undoClose':UNDO=null;render();break;
    // ---- values
    case 'valRun':runAct='val';editStep=stepIdx('valIntro');vsReview=false;render();window.scrollTo(0,0);break;
    case 'runNext':if(DICT&&micState!=='idle'){DICT.stop().catch(function(){}).then(function(){b.click()});break}
      var rid=STEPS[editStep].id;capture();if(!validateId(rid))return;afterStepEdit(rid);vsReview=false;
-     var rnx=STEPS[editStep+1];if(!rnx||rnx.act!==runAct){editStep=null;runAct=null;view='values'}else editStep++;
+     var rnx=STEPS[editStep+1];if(!rnx||rnx.act!==runAct){editStep=null;view=ACTVIEW[runAct]||'today';runAct=null}else editStep++;
      savePlan();render();window.scrollTo(0,0);setTimeout(focusFirst,60);break;
    case 'runBack':capture();afterStepEdit(STEPS[editStep].id);editStep--;vsReview=false;savePlan();render();window.scrollTo(0,0);break;
    case 'vsRate':P.val.sort[b.dataset.k]=+b.dataset.v;P.val.sortLog.push(b.dataset.k);savePlan();render();break;
@@ -1214,7 +1233,7 @@ function getMeta(){try{return JSON.parse(localStorage.getItem('nv_meta'))||{}}ca
 function setMeta(k,v){var m=getMeta();m[k]=v;try{localStorage.setItem('nv_meta',JSON.stringify(m))}catch(e){}}
 function backupDue(){if(mode==='db'||!P.done)return false;var l=getMeta().lastBackup;return !l||daysTo(shift(l,14))<0}
 function backupLine(){var l=getMeta().lastBackup;return (mode==='db'?'داده‌هایت در فضای شخصی‌ات ذخیره می‌شود. ':'داده‌هایت فقط در همین مرورگر است. ')+'آخرین پشتیبان: '+(l?gdate(l):'هنوز نگرفته‌ای')}
-function backupCard(){return '<section class="card"><div class="head"><h3>پشتیبان داده‌ها</h3></div><p class="muted small" style="margin:0 0 10px">'+backupLine()+'. فایل پشتیبان همه برنامه، گزارش‌های روزانه، ارزش‌ها و عکس‌های تابلو را دارد. آن را جای امنی نگه دار و برای رفتن به دستگاه دیگر، همان‌جا «بازگرداندن» را بزن.</p><div class="row"><button class="btn sm pri" data-a="backup">دانلود پشتیبان</button><label class="btn sm" style="position:relative;cursor:pointer">بازگرداندن از فایل<input type="file" accept="application/json,.json" data-a="restore" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%" aria-label="بازگرداندن از فایل پشتیبان"></label></div></section>'}
+function backupCard(){return '<section class="card"><div class="head"><h3>پشتیبان داده‌ها</h3></div><p class="muted small" style="margin:0 0 10px">'+backupLine()+'. فایل پشتیبان همه برنامه، گزارش‌های روزانه، ارزش‌ها و عکس‌های تابلو را دارد. آن را جای امنی نگه دار و برای رفتن به دستگاه دیگر، همان‌جا «بازگرداندن» را بزن.</p><div class="row"><button class="btn sm pri" data-a="backup">دانلود پشتیبان</button><label class="btn sm" style="position:relative;cursor:pointer">بازگرداندن از فایل<input type="file" accept="application/json,.json" data-a="restore" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%" aria-label="بازگرداندن از فایل پشتیبان"></label></div><div class="row" style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><div style="flex:1"><b>شروع دوباره همه چیز</b><div class="muted small">همه بخش‌ها، گزارش‌های روزانه و عکس‌ها پاک می‌شود و ناوبر از اول شروع می‌شود.</div></div><button class="btn sm danger" data-a="reset" data-v="all">پاک کردن همه</button></div></section>'}
 function backupData(){var d={};
   if(mode!=='db'){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('nv_')===0&&k!=='nv_meta'){try{d[k.slice(3)]=JSON.parse(localStorage.getItem(k))}catch(e){}}}}catch(e){}}
   d.plan=P;Object.keys(LOG).forEach(function(m){d['log-'+m]=LOG[m]});Object.keys(PH).forEach(function(id){if(PH[id])d['ph-'+id]={src:PH[id]}});
@@ -1229,9 +1248,50 @@ function restoreFile(file){var r=new FileReader();
     modal('بازگرداندن از فایل پشتیبان',[],{},function(){applyBackup(o.data)},null,'<p style="margin:0">فایل پشتیبان '+esc(when)+(np.name?' برای '+esc(np.name):'')+'. همه داده‌های فعلی در این مرورگر با محتوای این فایل جایگزین می‌شود. برای بازگرداندن، «ذخیره» را بزن.</p>')};
   r.onerror=function(){toast('فایل خوانده نشد.')};r.readAsText(file)}
 function applyBackup(d){
+  var ok=Object.keys(d||{}).filter(function(k){return /^(plan|log-\d{4}-\d{2}|ph-[a-z0-9]+)$/.test(k)});
+  if(ok.indexOf('plan')<0||!d.plan||!d.plan.sci){toast('چیزی برای بازگرداندن پیدا نشد؛ داده‌ها دست نخوردند.');return}
+  Object.keys(timers).forEach(function(k){clearTimeout(timers[k])});
   if(mode!=='db'){try{var old=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('nv_')===0&&k!=='nv_meta')old.push(k)}old.forEach(function(k){localStorage.removeItem(k)})}catch(e){}}
-  Object.keys(d).forEach(function(k){if(/^(plan|log-\d{4}-\d{2}|ph-[a-z0-9]+)$/.test(k))writeDoc(k,d[k])});
+  ok.forEach(function(k){writeDoc(k,d[k])});
   toast('در حال بازگرداندن…');Promise.all(Object.keys(chains).map(function(k){return chains[k]})).then(function(){setTimeout(function(){location.reload()},400)})}
+
+/* ================= reset: one section or everything ================= */
+var SECTIONS={
+ today:{n:'گزارش‌های روزانه',d:'همه ثبت‌های روزانه (کارها، عادت‌ها، ساعت کاری، انرژی و تمرکز، یادداشت) و دفتر رویدادها (سختی، پیروزی، تجربه، بازبینی هفتگی).'},
+ sci:{n:'شرایط موجود',d:'کسب‌وکارها و ساعت‌هایشان، چرخ زندگی امروز و تاریخچه‌اش، جمله‌ها و فرضیه‌ها، دارایی و محدودیت، داده‌هایی که نداری.',act:'sci',first:'sciIntro'},
+ values:{n:'قطب‌نمای ارزش‌ها',d:'لحظه‌های اوج، نشانه‌ها، جشن ۸۰ سالگی، چیدن کارت‌ها، پنج ارزش و ترتیبشان، تعریف‌ها، سنجش‌ها و دفتر تصمیم‌ها.',act:'val',first:'valIntro'},
+ future:{n:'آینده مطلوب',d:'روز رویایی، هویت، ساخته‌ها، دارایی‌ها، تجربه‌ها، چرخ آینده و ستاره قطبی.',act:'imag',first:'imagIntro'},
+ path:{n:'مسیر و تعهد',d:'سنگ‌ها و راه عبور، ایستگاه‌ها و هدف‌هایشان، تابلوی آرزوها و عکس‌هایش، عادت‌ها، قوانین، فهرست «نه» و تعهدنامه.',act:'com',first:'comIntro'},
+ all:{n:'همه ناوبر',d:'همه بخش‌ها، گزارش‌های روزانه، ارزش‌ها، عکس‌ها و نام. ناوبر مثل روز اول، از معرفی شروع می‌شود.'}
+};
+function resetCard(sec){var S=SECTIONS[sec];return '<section class="card"><div class="row"><div style="flex:1;min-width:200px"><b>شروع دوباره «'+S.n+'»</b><div class="muted small">داده‌های این بخش پاک می‌شود'+(S.act?' و پرسش‌هایش را از نو جواب می‌دهی':'')+'. بقیه بخش‌ها دست نمی‌خورند.</div></div><button class="btn sm danger" data-a="reset" data-v="'+sec+'">پاک کردن این بخش</button></div></section>'}
+function confirmReset(sec){var S=SECTIONS[sec];if(!S)return;
+  var ov=document.createElement('div');ov.className='ov';
+  ov.innerHTML='<div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="cbT"><h3 id="cbT">پاک کردن «'+esc(S.n)+'»؟</h3><p style="margin:0">این‌ها پاک می‌شود: '+esc(S.d)+'</p><p class="muted small" style="margin:0">'+(sec==='all'?'':'بخش‌های دیگر دست نمی‌خورند. ')+'تا وقتی این صفحه باز است، می‌توانی برگردانی؛ برای اطمینان، اول فایل پشتیبان بگیر.</p><div class="row"><button type="button" class="btn sm" id="cbB">دانلود پشتیبان</button><span class="spacer"></span><button type="button" class="btn" id="cbC">انصراف</button><button type="button" class="btn danger" id="cbO">پاک کن</button></div></div>';
+  document.body.appendChild(ov);var c=ov.querySelector('#cbC');c.focus();
+  ov.addEventListener('click',function(e){e.stopPropagation();if(e.target===ov)ov.remove()});
+  ov.addEventListener('keydown',function(e){e.stopPropagation();if(e.key==='Escape')ov.remove()});
+  c.onclick=function(){ov.remove()};
+  ov.querySelector('#cbB').onclick=function(){exportBackup()};
+  var arm=false;ov.querySelector('#cbO').onclick=function(){if(!arm){arm=true;this.classList.add('armed');this.textContent='مطمئنی؟ دوباره بزن';return}ov.remove();doReset(sec)};
+}
+function lsKeys(test){var r=[];try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&test(k))r.push(k)}}catch(e){}return r}
+function lsDel(keys){keys.forEach(function(k){try{localStorage.removeItem(k)}catch(e){}})}
+function clearLogs(){
+  if(mode!=='db')lsDel(lsKeys(function(k){return /^nv_log-/.test(k)}));
+  var ms=Object.keys(LOG);LOG={};DV=null;ms.forEach(function(m){month(m);if(mode==='db')writeDoc('log-'+m,month(m))})}
+function doReset(sec){var S=SECTIONS[sec],B=blankPlan();
+  UNDO={n:S.n,data:JSON.parse(JSON.stringify(backupData().data))}; // a copy: the reset below changes P in place
+  if(sec==='today')clearLogs();
+  if(sec==='sci')P.sci=B.sci;
+  if(sec==='values'){P.val=blankVal();DF=blankDF()}
+  if(sec==='future')P.imag=B.imag;
+  if(sec==='path'){if(mode!=='db')P.com.stations.forEach(function(s){s.items.forEach(function(x){if(x.ph){lsDel(['nv_ph-'+x.ph]);delete PH[x.ph]}})});P.com=B.com;P.pledge=B.pledge;ensureStations()}
+  if(sec==='all'){if(mode!=='db')lsDel(lsKeys(function(k){return k.indexOf('nv_')===0&&k!=='nv_meta'}));clearLogs();PH={};P=B;DF=blankDF();introI=0;introOpen=false}
+  boardI=null;document.body.style.overflow='';editStep=null;runAct=null;
+  if(S.act&&P.done){runAct=S.act;editStep=stepIdx(S.first)}
+  if(sec==='all'||sec==='today')view='today';
+  savePlan();render();window.scrollTo(0,0);toast('«'+S.n+'» پاک شد.')}
 
 /* ================= Claude helpers (optional) ================= */
 function showAI(){if(!sampleP)return;sampleP.then(function(s){if(!s)return;['aiNSb','aiStb','aiVb','aiVdb'].forEach(function(id){var b=$('#'+id);if(b)b.hidden=false})})}
