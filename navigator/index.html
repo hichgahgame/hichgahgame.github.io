@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ناوبر</title>
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b1221">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ناوبر">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -399,7 +407,7 @@ function uid(){return Math.random().toString(36).slice(2,9)}
 function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function today(){return iso(new Date())}
 function shift(s,n){var d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return iso(d)}
-function gdate(s,o){try{return new Date(s+'T12:00:00').toLocaleDateString('fa-IR-u-ca-gregory',o||{day:'numeric',month:'long',year:'numeric'})}catch(e){return s}}
+function gdate(s,o){try{return new Date(s+'T12:00:00').toLocaleDateString('fa-IR-u-ca-'+(P&&P.settings&&P.settings.cal==='persian'?'persian':'gregory'),o||{day:'numeric',month:'long',year:'numeric'})}catch(e){return s}}
 function daysTo(s){return Math.ceil((new Date(s+'T23:59:00')-new Date())/864e5)}
 function fnum(n){n=Math.round(n*10)/10;return fa(String(n).replace('.','٫'))}
 function toast(m){var t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(function(){t.remove()},2200)}
@@ -452,7 +460,7 @@ var DQ=['اگر فقط یکی از این دو می‌توانست جهت تصم
 /* ---------------- state ---------------- */
 function blankVal(){return {peaks:[],peakWhy:'',envy:'',anger:'',enough:'',eulogy:'',sort:{},sortLog:[],custom:[],top:[],rank:[],duels:{},duelLog:[],defs:{},live:{},liveHist:[],weekStep:'',decisions:[]}}
 function ensureVal(){var d=blankVal();P.val=P.val||{};Object.keys(d).forEach(function(k){if(P.val[k]==null)P.val[k]=d[k]})}
-function blankPlan(){return {v:2,step:0,val:blankVal(),done:false,name:'',horizon:2030,startedAt:today(),
+function blankPlan(){return {v:2,step:0,val:blankVal(),settings:{cal:'gregory'},done:false,name:'',horizon:2030,startedAt:today(),
  sci:{biz:[],wheelNow:{},wheelHist:[],facts:[],strength:'',limit:'',gaps:[]},
  imag:{day:'',identity:['','',''],builds:{},haves:[],exps:[],wheelFuture:{},northStar:''},
  com:{stones:[],stations:[],habits:[],laws:LAWS.map(function(l){return {t:l[0],b:l[1],on:true}}),notDo:[],ownLaws:[]},
@@ -478,11 +486,14 @@ function writeDoc(key,data){
       else saved('ذخیره نشد');
       try{localStorage.setItem('nv_'+key,JSON.stringify(data))}catch(x){}
     });
-  }else{try{localStorage.setItem('nv_'+key,JSON.stringify(data));saved('ذخیره در این مرورگر')}catch(x){saved('ذخیره نشد')}}
+  }else if(/^ph-/.test(key)){chains[key]=(chains[key]||Promise.resolve()).then(function(){return idbSet(key,data)}).then(function(){saved('ذخیره در این مرورگر')}).catch(function(){lsSave(key,data)})}
+  else lsSave(key,data);
 }
 function readDoc(key){
   if(mode==='db'){return db.doc('data/users/'+uidv+'/'+key).get().then(function(s){return s.exists?JSON.parse(JSON.stringify(s.data())):null}).catch(function(){return null})}
-  try{var v=localStorage.getItem('nv_'+key);return Promise.resolve(v?JSON.parse(v):null)}catch(e){return Promise.resolve(null)}
+  var fromLS=function(){try{var v=localStorage.getItem('nv_'+key);return v?JSON.parse(v):null}catch(e){return null}};
+  if(/^ph-/.test(key))return idbGet(key).then(function(v){return v||fromLS()}).catch(fromLS);
+  return Promise.resolve(fromLS());
 }
 var timers={};
 function later(key,fn,ms){clearTimeout(timers[key]);timers[key]=setTimeout(fn,ms||700)}
@@ -495,7 +506,7 @@ function loadMonths(){
   var m0=ym(),d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);var m1=iso(d).slice(0,7);
   return Promise.all([readDoc('log-'+m0),readDoc('log-'+m1)]).then(function(r){LOG[m0]=r[0]||{days:{},events:[]};LOG[m1]=r[1]||{days:{},events:[]}});
 }
-function loadPhoto(id){if(PH[id]!==undefined)return;PH[id]=null;readDoc('ph-'+id).then(function(d){if(d&&d.src){PH[id]=d.src;if(boardI!=null)renderBoard()}})}
+function loadPhoto(id){if(PH[id]!==undefined)return;PH[id]=null;readDoc('ph-'+id).then(function(d){if(d&&d.src){PH[id]=d.src;if(boardI!=null)renderBoard();else if(P&&P.done&&editStep==null&&view==='future')later('phR',render,60)}})}
 function day(d){var m=month(ym(d));return m.days[d]||(m.days[d]={h:[],w:{},note:''})}
 function dayRead(d){var m=LOG[ym(d)];return m&&m.days[d]}
 
@@ -875,6 +886,8 @@ function vToday(){
   h+='<section class="quick"><button data-a="ev" data-k="hard" style="color:var(--commit)">سخت بود، ماندم</button><button data-a="ev" data-k="win" style="color:var(--good)">پیروزی</button><button data-a="ev" data-k="exp" style="color:var(--imag)">تجربه زندگی</button></section>';
   if(new Date().getDay()===5&&isT)h+='<section class="card" style="border-color:rgba(76,192,182,.5)"><div class="row"><div style="flex:1"><b>جمعه است: بازبینی هفتگی</b><div class="muted small">چهار پرسش، دو دقیقه.</div></div><button class="btn sm" data-a="review">شروع</button></div></section>';
   var VR=P.val.rank;if(VR.length){var vk=VR[(Math.floor(Date.now()/864e5)+1)%VR.length],vi=vInfo(vk),vd=P.val.defs[vk]||{};h+='<section class="card law" data-a="tab" data-v="values" role="button" tabindex="0" style="cursor:pointer"><div class="small" style="color:var(--star);font-weight:700">ارزش امروز</div><b>'+esc(vi.n)+'</b>'+(vd.m?'<div>'+esc(vd.m)+'</div>':'')+'<div class="muted small">'+(vd.b?'در عمل: '+esc(vd.b):'امروز یک کار کوچک در خدمت این ارزش انجام بده.')+'</div></section>'}
+  if(STFULL)h+='<section class="card" style="border-color:var(--bad)"><b style="color:var(--bad)">فضای ذخیره پر است</b><div class="muted small">آخرین تغییرها ذخیره نشد. همین حالا پشتیبان بگیر و چند عکس تابلو را حذف یا عوض کن.</div><div class="row" style="margin-top:8px"><button class="btn sm" data-a="backup">دانلود پشتیبان</button></div></section>';
+  if(canInstall()&&!getMeta().installNo)h+='<section class="card" style="border-color:rgba(243,195,90,.45)"><div class="row"><b style="flex:1">ناوبر را روی دستگاهت نصب کن</b><button class="pen" data-a="installNo" aria-label="بستن">✕</button></div>'+installInner()+'</section>';
   if(backupDue())h+='<section class="card" style="border-color:rgba(232,181,75,.5)"><div class="row"><div style="flex:1"><b>از داده‌هایت پشتیبان بگیر</b><div class="muted small">'+backupLine()+'</div></div><button class="btn sm" data-a="backup">دانلود پشتیبان</button></div></section>';
   var laws=activeLaws();if(laws.length){var l=laws[Math.floor(Date.now()/864e5)%laws.length];h+='<section class="card law"><div class="small" style="color:var(--star);font-weight:700">قانون امروز</div><b>'+esc(l.t)+'</b>'+(l.b?'<div class="muted small">'+esc(l.b)+'</div>':'')+'</section>'}
   h+=resetCard('today');
@@ -1091,7 +1104,7 @@ function render(){
   if(P.done&&editStep==null&&view==='path'&&!matchMedia('(max-width:640px)').matches)drawMap();
   if(boardI!=null)renderBoard();
   if(!P.done||editStep!=null){showAI();addMics()}
-  undoBar(root)
+  undoBar(root);fillStorage()
 }
 function undoBar(root){
   if(UNDO){var ub=document.createElement('div');ub.className='undo';ub.setAttribute('role','status');ub.innerHTML='<span>«'+esc(UNDO.n)+'» پاک شد.</span><button class="btn sm" data-a="undoReset">برگرداندن</button><button class="pen" data-a="undoClose" aria-label="بستن">✕</button>';root.appendChild(ub)}
@@ -1131,6 +1144,10 @@ function onClick(e){
    case 'finish':P.done=true;view='today';normHabits();savePlan();if(AU.on)musicStop();render();window.scrollTo(0,0);break;
    case 'aiNS':aiNS();break;
    case 'backup':exportBackup();break;
+   case 'install':if(BIP){var bp=BIP;BIP=null;bp.prompt();bp.userChoice.then(function(c){if(c&&c.outcome==='accepted')askPersist(true);render()}).catch(function(){})}break;
+   case 'installNo':setMeta('installNo',today());render();break;
+   case 'persist':askPersist().then(function(){render()});break;
+   case 'cal':P.settings.cal=b.dataset.v==='persian'?'persian':'gregory';savePlan();render();break;
    case 'reset':confirmReset(b.dataset.v);break;
    case 'undoReset':if(UNDO){var ud=UNDO.data;UNDO=null;applyBackup(ud)}break;
    case 'undoClose':UNDO=null;render();break;
@@ -1228,32 +1245,104 @@ function onKey(e){
   if(e.key==='Escape'&&boardI!=null&&!document.querySelector('.ov')){boardI=null;renderBoard();document.body.style.overflow='';render()}
   if((e.key==='Enter'||e.key===' ')&&t.getAttribute&&t.getAttribute('role')==='button'&&t.tagName!=='BUTTON'){e.preventDefault();t.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
 }
-/* ================= backup: export / import as a JSON file ================= */
+/* ================= photo store: IndexedDB (localStorage holds only the small plan and logs) ================= */
+var IDBP=null,STFULL=false,BIP=null;
+function idb(){if(IDBP)return IDBP;IDBP=new Promise(function(res,rej){try{var r=indexedDB.open('navigator',1);r.onupgradeneeded=function(){r.result.createObjectStore('kv')};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}}catch(e){rej(e)}});IDBP.catch(function(){});return IDBP}
+function idbReq(m,fn){return idb().then(function(d){return new Promise(function(res,rej){var tx=d.transaction('kv',m),q=fn(tx.objectStore('kv')),out;if(q)q.onsuccess=function(){out=q.result};tx.oncomplete=function(){res(out)};tx.onerror=tx.onabort=function(){rej(tx.error)}})})}
+function idbGet(k){return idbReq('readonly',function(s){return s.get(k)})}
+function idbSet(k,v){return idbReq('readwrite',function(s){return s.put(v,k)})}
+function idbDel(k){return idbReq('readwrite',function(s){return s.delete(k)})}
+function idbKeys(){return idbReq('readonly',function(s){return s.getAllKeys()})}
+function idbClear(){return idbReq('readwrite',function(s){return s.clear()})}
+function migratePhotos(){if(mode==='db')return Promise.resolve();var ks=lsKeys(function(k){return /^nv_ph-/.test(k)});
+  return Promise.all(ks.map(function(k){var v;try{v=JSON.parse(localStorage.getItem(k))}catch(e){v=null}if(!v)return null;return idbSet(k.slice(3),v).then(function(){localStorage.removeItem(k)})})).catch(function(){})}
+function lsSave(key,data){try{localStorage.setItem('nv_'+key,JSON.stringify(data));saved('ذخیره در این مرورگر')}catch(x){saved('ذخیره نشد');if(!STFULL){STFULL=true;toast('فضای ذخیره مرورگر پر است. از صفحه «مسیر» پشتیبان بگیر.')}}}
+function lsBytes(){var n=0;lsKeys(function(k){return k.indexOf('nv_')===0}).forEach(function(k){n+=(k.length+(localStorage.getItem(k)||'').length)*2});return n}
+function fmtMB(b){return b<104858?'کمتر از ۰٫۱ مگابایت':fnum(b/1048576)+' مگابایت'}
+function isStandalone(){return !!((window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true)}
+function isIOS(){var u=navigator.userAgent;return !/android/i.test(u)&&(/iphone|ipad|ipod/i.test(u)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))}
+var IOS_STEPS='در سافاری دکمه اشتراک‌گذاری (مربع با پیکان رو به بالا) را بزن و «Add to Home Screen» (افزودن به صفحه اصلی) را انتخاب کن. بدون نصب، سافاری ممکن است داده‌های سایتی را که چند روز باز نشده، پاک کند.';
+function canInstall(){return mode!=='db'&&!isStandalone()&&(!!BIP||isIOS())}
+function installInner(){return BIP?'<div class="row"><button class="btn sm" data-a="install">نصب ناوبر</button><span class="muted small" style="flex:1;min-width:180px">مثل یک برنامه باز می‌شود، بدون اینترنت هم کار می‌کند و مرورگر داده‌هایش را بهتر نگه می‌دارد.</span></div>':'<div class="small">'+IOS_STEPS+'</div>'}
+function fillStorage(){var el=$('#stInfo');if(!el)return;var ls=lsBytes(),pct=Math.min(100,Math.round(ls/(5*1048576)*100));
+  var per=navigator.storage&&navigator.storage.persisted?navigator.storage.persisted().catch(function(){return null}):Promise.resolve(null);
+  Promise.all([idbKeys().then(function(k){return (k||[]).filter(function(x){return /^ph-/.test(x)}).length}).catch(function(){return 0}),per]).then(function(r){var e=$('#stInfo');if(!e)return;
+    e.innerHTML='برنامه و گزارش‌ها: '+fmtMB(ls)+' از حدود ۵ مگابایت ('+fa(pct)+'٪)'+(pct>=80?' · <span style="color:var(--warn)">رو به پر شدن؛ پشتیبان بگیر</span>':'')+'<br>عکس‌های تابلو: '+fa(r[0])+' عکس، در فضای بزرگ‌تر و جداگانه مرورگر'+
+     (r[1]===true?'<br><span style="color:var(--good)">نگه‌داری دائمی فعال است: مرورگر این داده‌ها را خودبه‌خود پاک نمی‌کند.</span>':r[1]===false?'<br>نگه‌داری دائمی فعال نیست. <button class="btn sm" data-a="persist" style="margin-top:4px">درخواست نگه‌داری دائمی</button>':'')})}
+function askPersist(quiet){if(!(navigator.storage&&navigator.storage.persist))return Promise.resolve(null);return navigator.storage.persist().then(function(ok){if(!quiet)toast(ok?'نگه‌داری دائمی فعال شد.':'مرورگر اجازه نداد؛ نصب ناوبر روی دستگاه کمک می‌کند.');return ok}).catch(function(){return null})}
+
+/* ================= backup: export / import as a JSON file, optionally locked with a password ================= */
 function getMeta(){try{return JSON.parse(localStorage.getItem('nv_meta'))||{}}catch(e){return {}}}
 function setMeta(k,v){var m=getMeta();m[k]=v;try{localStorage.setItem('nv_meta',JSON.stringify(m))}catch(e){}}
 function backupDue(){if(mode==='db'||!P.done)return false;var l=getMeta().lastBackup;return !l||daysTo(shift(l,14))<0}
-function backupLine(){var l=getMeta().lastBackup;return (mode==='db'?'داده‌هایت در فضای شخصی‌ات ذخیره می‌شود. ':'داده‌هایت فقط در همین مرورگر است. ')+'آخرین پشتیبان: '+(l?gdate(l):'هنوز نگرفته‌ای')}
-function backupCard(){return '<section class="card"><div class="head"><h3>پشتیبان داده‌ها</h3></div><p class="muted small" style="margin:0 0 10px">'+backupLine()+'. فایل پشتیبان همه برنامه، گزارش‌های روزانه، ارزش‌ها و عکس‌های تابلو را دارد. آن را جای امنی نگه دار و برای رفتن به دستگاه دیگر، همان‌جا «بازگرداندن» را بزن.</p><div class="row"><button class="btn sm pri" data-a="backup">دانلود پشتیبان</button><label class="btn sm" style="position:relative;cursor:pointer">بازگرداندن از فایل<input type="file" accept="application/json,.json" data-a="restore" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%" aria-label="بازگرداندن از فایل پشتیبان"></label></div><div class="row" style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><div style="flex:1"><b>شروع دوباره همه چیز</b><div class="muted small">همه بخش‌ها، گزارش‌های روزانه و عکس‌ها پاک می‌شود و ناوبر از اول شروع می‌شود.</div></div><button class="btn sm danger" data-a="reset" data-v="all">پاک کردن همه</button></div></section>'}
+function backupLine(){var l=getMeta().lastBackup;return (mode==='db'?'داده‌هایت در فضای شخصی‌ات ذخیره می‌شود. ':'داده‌هایت فقط روی همین دستگاه و همین مرورگر است. ')+'آخرین پشتیبان: '+(l?gdate(l):'هنوز نگرفته‌ای')}
+function backupCard(){var cal=P.settings.cal;
+  return '<section class="card"><div class="head"><h3>داده‌ها و تنظیمات</h3></div><p class="muted small" style="margin:0 0 10px">'+backupLine()+'. فایل پشتیبان همه برنامه، گزارش‌ها، ارزش‌ها و عکس‌های تابلو را دارد و می‌توانی با رمز قفلش کنی. برای رفتن به دستگاه دیگر، همان‌جا «بازگرداندن» را بزن.</p><div class="row"><button class="btn sm pri" data-a="backup">دانلود پشتیبان</button><label class="btn sm" style="position:relative;cursor:pointer">بازگرداندن از فایل<input type="file" accept="application/json,.json" data-a="restore" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%" aria-label="بازگرداندن از فایل پشتیبان"></label></div>'+
+   (mode!=='db'?'<div class="dq"><span>فضای ذخیره</span><div id="stInfo" class="small">در حال بررسی…</div></div>':'')+
+   (canInstall()?'<div class="dq"><span>'+(BIP?'نصب روی دستگاه':'نصب روی آیفون و آیپد')+'</span>'+installInner()+'</div>':'')+
+   '<div class="dq"><span>تقویم تاریخ‌ها</span><div class="chips"><button class="chip'+(cal==='persian'?' on':'')+'" data-a="cal" data-v="persian">خورشیدی</button><button class="chip'+(cal!=='persian'?' on':'')+'" data-a="cal" data-v="gregory">میلادی</button></div></div>'+
+   '<div class="row" style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><div style="flex:1"><b>شروع دوباره همه چیز</b><div class="muted small">همه بخش‌ها، گزارش‌های روزانه و عکس‌ها پاک می‌شود و ناوبر از اول شروع می‌شود.</div></div><button class="btn sm danger" data-a="reset" data-v="all">پاک کردن همه</button></div></section>'}
 function backupData(){var d={};
   if(mode!=='db'){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('nv_')===0&&k!=='nv_meta'){try{d[k.slice(3)]=JSON.parse(localStorage.getItem(k))}catch(e){}}}}catch(e){}}
   d.plan=P;Object.keys(LOG).forEach(function(m){d['log-'+m]=LOG[m]});Object.keys(PH).forEach(function(id){if(PH[id])d['ph-'+id]={src:PH[id]}});
   return {app:'navigator',format:1,exported:new Date().toISOString(),data:d}}
+// everything, including photos that live in IndexedDB and are not loaded yet
+function backupFull(){var b=backupData();if(mode==='db')return Promise.resolve(b);
+  return idbKeys().then(function(ks){return Promise.all((ks||[]).filter(function(k){return /^ph-/.test(k)&&!b.data[k]}).map(function(k){return idbGet(k).then(function(v){if(v)b.data[k]=v})}))}).catch(function(){}).then(function(){return b})}
+function b64(buf){var s='',u=new Uint8Array(buf);for(var i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)}
+function unb64(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+function pwKey(pw,salt,iter){return crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']).then(function(k){return crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:iter,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])})}
+function lockBackup(b,pw){var salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),iter=310000;
+  return pwKey(pw,salt,iter).then(function(k){return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},k,new TextEncoder().encode(JSON.stringify(b.data)))}).then(function(ct){
+    return {app:'navigator',format:2,exported:b.exported,enc:{alg:'AES-GCM',kdf:'PBKDF2-SHA256',iter:iter,salt:b64(salt),iv:b64(iv)},ct:b64(ct)}})}
+function unlockBackup(o,pw){var e=o.enc;return pwKey(pw,unb64(e.salt),e.iter).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(e.iv)},k,unb64(o.ct))}).then(function(pt){return JSON.parse(new TextDecoder().decode(pt))})}
+function pwDialog(title,html,fields,okLabel,onOk){
+  var ov=document.createElement('div');ov.className='ov';
+  ov.innerHTML='<form class="modal" aria-labelledby="pwT"><h3 id="pwT">'+esc(title)+'</h3>'+html+fields.map(function(f){return '<label for="'+f[0]+'">'+f[1]+'<input type="password" id="'+f[0]+'" autocomplete="'+f[2]+'" style="background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:10px 14px;width:100%;font-size:16px"></label>'}).join('')+'<div class="row"><span class="spacer"></span><button type="button" class="btn" id="pwC">انصراف</button><button class="btn pri">'+esc(okLabel)+'</button></div></form>';
+  document.body.appendChild(ov);var f0=ov.querySelector('input');if(f0)f0.focus();
+  ov.addEventListener('click',function(e){e.stopPropagation();if(e.target===ov)ov.remove()});
+  ov.addEventListener('keydown',function(e){e.stopPropagation();if(e.key==='Escape')ov.remove()});
+  ov.querySelector('#pwC').onclick=function(){ov.remove()};
+  ov.querySelector('form').onsubmit=function(e){e.preventDefault();var v=fields.map(function(f){return ov.querySelector('#'+f[0]).value});if(onOk(v)!==false)ov.remove()};
+}
 function exportBackup(){
-  try{var b=new Blob([JSON.stringify(backupData())],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='navigator-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},5000);
-    setMeta('lastBackup',today());toast('فایل پشتیبان دانلود شد.');render()}catch(e){toast('دانلود ممکن نشد.')}}
+  pwDialog('دانلود پشتیبان','<p style="margin:0" class="small">اگر می‌خواهی فایل قفل باشد، رمز بگذار؛ وگرنه خالی بگذار. فایل بی‌رمز را هر کس پیدا کند می‌تواند بخواند. ناوبر رمز را جایی نگه نمی‌دارد؛ اگر فراموشش کنی، فایل قفل‌شده دیگر باز نمی‌شود.</p>',[['bp1','رمز (اختیاری)','new-password'],['bp2','تکرار رمز','new-password']],'دانلود',function(v){
+    if(v[0]&&v[0]!==v[1]){toast('دو رمز یکی نیستند.');return false}
+    if(v[0]&&!(window.crypto&&crypto.subtle)){toast('این مرورگر قفل کردن را پشتیبانی نمی‌کند.');return false}
+    if(v[0]&&v[0].length<6){toast('رمز دست‌کم ۶ نویسه باشد.');return false}
+    doExport(v[0]);
+  });
+}
+function doExport(pw){
+  toast(pw?'در حال قفل کردن فایل…':'در حال آماده کردن فایل…');
+  backupFull().then(function(b){return pw?lockBackup(JSON.parse(JSON.stringify(b)),pw):b}).then(function(o){
+    return saveFile(JSON.stringify(o),'navigator-backup-'+today()+(pw?'-locked':'')+'.json')}).then(function(){
+    setMeta('lastBackup',today());toast(pw?'فایل پشتیبان قفل‌شده آماده شد.':'فایل پشتیبان آماده شد.');render()}).catch(function(e){toast(e&&e.name==='AbortError'?'پشتیبان ذخیره نشد.':'ساختن فایل ممکن نشد.')})}
+// phones: the share sheet (Save to Files, iCloud, Drive); elsewhere: a normal download
+function saveFile(text,name){
+  var dl=function(){var b=new Blob([text],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},5000)};
+  try{if(navigator.canShare&&window.matchMedia&&matchMedia('(pointer:coarse)').matches){var f=new File([text],name,{type:'application/json'});if(navigator.canShare({files:[f]}))return navigator.share({files:[f],title:'پشتیبان ناوبر'}).catch(function(e){if(e&&e.name==='AbortError')throw e;dl()})}}catch(e){}
+  dl();return Promise.resolve()}
 function restoreFile(file){var r=new FileReader();
   r.onload=function(){var o;try{o=JSON.parse(r.result)}catch(e){o=null}
+    if(o&&o.app==='navigator'&&o.enc&&o.ct){
+      if(!(window.crypto&&crypto.subtle)){toast('این مرورگر باز کردن فایل قفل‌شده را پشتیبانی نمی‌کند.');return}
+      pwDialog('فایل قفل است','<p style="margin:0" class="small">رمزی را که هنگام گرفتن پشتیبان گذاشتی، بنویس.</p>',[['rp1','رمز','current-password']],'باز کردن',function(v){
+        toast('در حال باز کردن…');unlockBackup(o,v[0]).then(function(d){confirmRestore({exported:o.exported,data:d})}).catch(function(){toast('رمز درست نیست یا فایل آسیب دیده است.')})});return}
     if(!o||o.app!=='navigator'||!o.data||!o.data.plan||!o.data.plan.sci){toast('این فایل پشتیبان ناوبر نیست.');return}
-    var when=o.exported?gdate(String(o.exported).slice(0,10)):'—',np=o.data.plan;
-    modal('بازگرداندن از فایل پشتیبان',[],{},function(){applyBackup(o.data)},null,'<p style="margin:0">فایل پشتیبان '+esc(when)+(np.name?' برای '+esc(np.name):'')+'. همه داده‌های فعلی در این مرورگر با محتوای این فایل جایگزین می‌شود. برای بازگرداندن، «ذخیره» را بزن.</p>')};
+    confirmRestore(o)};
   r.onerror=function(){toast('فایل خوانده نشد.')};r.readAsText(file)}
+function confirmRestore(o){if(!o.data||!o.data.plan||!o.data.plan.sci){toast('این فایل پشتیبان ناوبر نیست.');return}
+  var when=o.exported?gdate(String(o.exported).slice(0,10)):'—',np=o.data.plan;
+  modal('بازگرداندن از فایل پشتیبان',[],{},function(){applyBackup(o.data)},null,'<p style="margin:0">فایل پشتیبان '+esc(when)+(np.name?' برای '+esc(np.name):'')+'. همه داده‌های فعلی در این مرورگر با محتوای این فایل جایگزین می‌شود. برای بازگرداندن، «ذخیره» را بزن.</p>')}
 function applyBackup(d){
   var ok=Object.keys(d||{}).filter(function(k){return /^(plan|log-\d{4}-\d{2}|ph-[a-z0-9]+)$/.test(k)});
   if(ok.indexOf('plan')<0||!d.plan||!d.plan.sci){toast('چیزی برای بازگرداندن پیدا نشد؛ داده‌ها دست نخوردند.');return}
   Object.keys(timers).forEach(function(k){clearTimeout(timers[k])});
-  if(mode!=='db'){try{var old=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('nv_')===0&&k!=='nv_meta')old.push(k)}old.forEach(function(k){localStorage.removeItem(k)})}catch(e){}}
-  ok.forEach(function(k){writeDoc(k,d[k])});
-  toast('در حال بازگرداندن…');Promise.all(Object.keys(chains).map(function(k){return chains[k]})).then(function(){setTimeout(function(){location.reload()},400)})}
+  var pre=Promise.resolve();
+  if(mode!=='db'){lsDel(lsKeys(function(k){return k.indexOf('nv_')===0&&k!=='nv_meta'}));pre=idbClear().catch(function(){})}
+  toast('در حال بازگرداندن…');
+  pre.then(function(){ok.forEach(function(k){writeDoc(k,d[k])});return Promise.all(Object.keys(chains).map(function(k){return chains[k]}))}).then(function(){setTimeout(function(){location.reload()},400)})}
 
 /* ================= reset: one section or everything ================= */
 var SECTIONS={
@@ -1280,14 +1369,15 @@ function lsDel(keys){keys.forEach(function(k){try{localStorage.removeItem(k)}cat
 function clearLogs(){
   if(mode!=='db')lsDel(lsKeys(function(k){return /^nv_log-/.test(k)}));
   var ms=Object.keys(LOG);LOG={};DV=null;ms.forEach(function(m){month(m);if(mode==='db')writeDoc('log-'+m,month(m))})}
-function doReset(sec){var S=SECTIONS[sec],B=blankPlan();
-  UNDO={n:S.n,data:JSON.parse(JSON.stringify(backupData().data))}; // a copy: the reset below changes P in place
+function doReset(sec){backupFull().then(function(b){resetNow(sec,b)})}
+function resetNow(sec,b){var S=SECTIONS[sec],B=blankPlan();
+  UNDO={n:S.n,data:JSON.parse(JSON.stringify(b.data))}; // a copy: the reset below changes P in place
   if(sec==='today')clearLogs();
   if(sec==='sci')P.sci=B.sci;
   if(sec==='values'){P.val=blankVal();DF=blankDF()}
   if(sec==='future')P.imag=B.imag;
-  if(sec==='path'){if(mode!=='db')P.com.stations.forEach(function(s){s.items.forEach(function(x){if(x.ph){lsDel(['nv_ph-'+x.ph]);delete PH[x.ph]}})});P.com=B.com;P.pledge=B.pledge;ensureStations()}
-  if(sec==='all'){if(mode!=='db')lsDel(lsKeys(function(k){return k.indexOf('nv_')===0&&k!=='nv_meta'}));clearLogs();PH={};P=B;DF=blankDF();introI=0;introOpen=false}
+  if(sec==='path'){if(mode!=='db')P.com.stations.forEach(function(s){s.items.forEach(function(x){if(x.ph){lsDel(['nv_ph-'+x.ph]);idbDel('ph-'+x.ph).catch(function(){});delete PH[x.ph]}})});P.com=B.com;P.pledge=B.pledge;ensureStations()}
+  if(sec==='all'){if(mode!=='db'){lsDel(lsKeys(function(k){return k.indexOf('nv_')===0&&k!=='nv_meta'}));idbClear().catch(function(){})}clearLogs();PH={};var keepS=P.settings;P=B;P.settings=keepS||B.settings;DF=blankDF();introI=0;introOpen=false}
   boardI=null;document.body.style.overflow='';editStep=null;runAct=null;
   if(S.act&&P.done){runAct=S.act;editStep=stepIdx(S.first)}
   if(sec==='all'||sec==='today')view='today';
@@ -1314,13 +1404,17 @@ document.addEventListener('change',onChange);
 document.addEventListener('input',onInput);
 document.addEventListener('keydown',onKey);
 function start(){
-  readDoc('plan').then(function(p){P=p||blankPlan();if(!P.com||!P.sci||!P.imag)P=blankPlan();
-    ensureVal();if((P.v||1)<2){if(!P.done){var ni=stepIdx(OLD_IDS[P.step]||'welcome');P.step=ni<0?0:ni}P.v=2}
+  migratePhotos().then(function(){return readDoc('plan')}).then(function(p){P=p||blankPlan();if(!P.com||!P.sci||!P.imag)P=blankPlan();
+    ensureVal();P.settings=P.settings||{cal:'gregory'};if((P.v||1)<2){if(!P.done){var ni=stepIdx(OLD_IDS[P.step]||'welcome');P.step=ni<0?0:ni}P.v=2}
     P.sci.gaps=P.sci.gaps||[];P.sci.wheelHist=P.sci.wheelHist||[];P.sci.facts.forEach(function(f){if(!f.id)f.id=uid()});normHabits();
     if(!P.sci.wheelHist.length&&Object.keys(P.sci.wheelNow).length)P.sci.wheelHist.push({date:P.startedAt,vals:fillW(P.sci.wheelNow)});
     return loadMonths()}).then(function(){
-    if(!P.name&&window.__nm)P.name=window.__nm;render();setTimeout(focusFirst,80)});
+    if(!P.name&&window.__nm)P.name=window.__nm;render();setTimeout(focusFirst,80);
+    if(mode!=='db'&&isStandalone())askPersist(true)});
 }
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();BIP=e;if(P&&P.done&&editStep==null)render()});
+window.addEventListener('appinstalled',function(){BIP=null;toast('ناوبر نصب شد.');if(P)render()});
+try{if('serviceWorker' in navigator&&!window.claude&&(location.protocol==='https:'||location.hostname==='localhost'))window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}catch(e){}
 var booted=false;
 function boot(){if(booted)return;booted=true;start()}
 try{
